@@ -5,6 +5,8 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
 ### Changed
 
 - Opening the app shows what it showed last time straight away, then refreshes it, instead of waiting for the
