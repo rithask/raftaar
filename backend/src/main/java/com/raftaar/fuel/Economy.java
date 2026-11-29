@@ -2,6 +2,7 @@ package com.raftaar.fuel;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -16,10 +17,12 @@ import java.util.Map;
 public final class Economy {
     private Economy() {}
 
-    public record Fill(long id, BigDecimal odometer, BigDecimal volume, BigDecimal cost, boolean fullTank, boolean missedPrevious) {}
+    /** {@code at}: when it was filled (it dates the stretch it closes, for charts). */
+    public record Fill(long id, Instant at, BigDecimal odometer, BigDecimal volume, BigDecimal cost, boolean fullTank, boolean missedPrevious) {}
 
     /** A measured stretch, ending at the full tank {@code endId}. */
-    public record Stretch(long endId, BigDecimal distance, BigDecimal volume, BigDecimal cost, BigDecimal kmPerUnit) {}
+    /** {@code endAt}: when the fill-up that closed it was. */
+    public record Stretch(long endId, Instant endAt, BigDecimal distance, BigDecimal volume, BigDecimal cost, BigDecimal kmPerUnit) {}
 
     public record Result(Map<Long, Stretch> byEndId, BigDecimal distance, BigDecimal volume, BigDecimal cost, BigDecimal average) {
         public List<Stretch> stretches() { return new ArrayList<>(byEndId.values()); }
@@ -31,7 +34,7 @@ public final class Economy {
         List<FuelEntry> byOdometer = new ArrayList<>(fills);
         byOdometer.sort(Comparator.comparing((FuelEntry fill) -> fill.odometer).thenComparing(fill -> fill.filledAt));
         return compute(byOdometer.stream()
-                .map(fill -> new Fill(fill.id, fill.odometer, fill.volume, fill.totalCost, fill.fullTank, fill.missedPrevious)).toList());
+                .map(fill -> new Fill(fill.id, fill.filledAt, fill.odometer, fill.volume, fill.totalCost, fill.fullTank, fill.missedPrevious)).toList());
     }
 
     public static Result compute(List<Fill> fills) {
@@ -51,7 +54,7 @@ public final class Economy {
             if (!fill.fullTank()) continue;
             BigDecimal distance = fill.odometer().subtract(anchor.odometer());
             if (distance.signum() > 0 && volume.signum() > 0) {
-                out.put(fill.id(), new Stretch(fill.id(), distance, volume, cost, distance.divide(volume, 2, RoundingMode.HALF_UP)));
+                out.put(fill.id(), new Stretch(fill.id(), fill.at(), distance, volume, cost, distance.divide(volume, 2, RoundingMode.HALF_UP)));
                 totalDistance = totalDistance.add(distance);
                 totalVolume = totalVolume.add(volume);
                 totalCost = totalCost.add(cost);
