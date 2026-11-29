@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'motion/react'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from '@/app/App'
+import { keepFromNowOn, restoreKept } from '@/lib/keep'
 import { setUndoClient } from '@/lib/undo'
 import '@/lib/push' // catches the browser's install prompt, which comes as the page loads
 import { ErrorBoundary, Toasts } from '@/ui'
@@ -21,6 +22,9 @@ const client = new QueryClient({
 })
 
 setUndoClient(client) // deletes refresh the lists once they're sent
+// what the last launch showed, shown straight away and then refreshed (lib/keep.ts)
+restoreKept(client)
+keepFromNowOn(client)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,9 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import packageJson from './package.json' with { type: 'json' }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // the app's version, for what's kept on the phone between launches (src/lib/keep.ts): a new version starts afresh
+  define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
   // @/lib/api rather than ../../../lib/api (tsconfig.json has the same)
   resolve: { alias: { '@': decodeURIComponent(new URL('./src', import.meta.url).pathname) } },
   server: {

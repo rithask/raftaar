@@ -1,4 +1,5 @@
 import { api } from '@/lib/api'
+import { forgetKept } from '@/lib/keep'
 
 // ---- signing out --------------------------------------------------------------------------------------
 
@@ -33,6 +34,7 @@ export function markSignedOut() {
 export async function signOut() {
   await api('/auth/logout', { method: 'POST' }).catch(() => undefined)
   markSignedOut()
-  // forget the data kept for opening offline (public/sw.js)
+  // forget the data kept for opening offline (public/sw.js) and for opening quickly (lib/keep.ts)
   navigator.serviceWorker?.controller?.postMessage('clear-data')
+  forgetKept()
 }
