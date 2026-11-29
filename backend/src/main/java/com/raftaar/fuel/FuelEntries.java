@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 
 /** A vehicle's fill-ups: listing them with their mileage, and adding, changing and removing them. */
@@ -48,6 +50,29 @@ public class FuelEntries {
     public List<FuelRow> list(Long vehicleId) {
         Vehicle vehicle = vehicles.require(vehicleId, "Vehicle");
         return rows(vehicle, fills.findByVehicleIdOrderByFilledAtAscIdAsc(vehicleId));
+    }
+
+    /**
+     * The months of fill-ups before {@code before}, newest first: the {@code months} whole months ending with the one
+     * just before {@code before} (pass the start of the oldest month you have, and the next months meet it exactly).
+     */
+    @Transactional(readOnly = true)
+    public List<FuelRow> monthsBefore(Long vehicleId, Instant before, int months) {
+        return within(list(vehicleId), before, months);
+    }
+
+    /** One fill-up as a row, with its mileage (which takes the vehicle's other fill-ups to work out). */
+    @Transactional(readOnly = true)
+    public FuelRow row(Long id) {
+        FuelEntry fill = fills.require(id, "Fill-up");
+        return list(fill.vehicleId).stream().filter(row -> row.entry().id.equals(id)).findFirst().orElseThrow();
+    }
+
+    /** Of {@code rows} (newest first), those in the {@code months} whole months up to just before {@code before}. */
+    public static List<FuelRow> within(List<FuelRow> rows, Instant before, int months) {
+        ZoneId zone = ZoneId.systemDefault();
+        Instant from = YearMonth.from(before.minusNanos(1).atZone(zone)).minusMonths(months - 1L).atDay(1).atStartOfDay(zone).toInstant();
+        return rows.stream().filter(row -> row.entry().filledAt.isBefore(before) && !row.entry().filledAt.isBefore(from)).toList();
     }
 
     /** The rows for a vehicle's fill-ups already loaded (oldest first): newest first, with mileage and the going rate. */

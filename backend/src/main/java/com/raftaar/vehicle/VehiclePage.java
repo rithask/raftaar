@@ -35,14 +35,23 @@ public class VehiclePage {
         this.trips = trips;
     }
 
-    public record Page(VehicleStats.Summary summary, List<FuelEntries.FuelRow> fuel, List<VehicleStats.ReminderView> reminders,
+    /**
+     * {@code fuel}: the last {@link #FUEL_MONTHS} months of fill-ups (up to the newest one), newest first; the older
+     * months come from GET /vehicles/{id}/fuel?before= as the Fuel tab asks. {@code fuelCount}: all of them.
+     */
+    public record Page(VehicleStats.Summary summary, List<FuelEntries.FuelRow> fuel, int fuelCount, List<VehicleStats.ReminderView> reminders,
                        List<ServiceRecords.ServiceRow> services, List<Expense> expenses, List<Trip> trips) {}
+
+    /** How many months of fill-ups a vehicle's page brings: the Fuel tab's first six, and the six after. */
+    static final int FUEL_MONTHS = 12;
 
     public Page load(Long vehicleId) {
         Vehicle vehicle = vehicles.get(vehicleId);
         VehicleHistory history = stats.history(vehicle);
         VehicleStats.Summary summary = stats.summary(history);
-        return new Page(summary, fuelEntries.rows(vehicle, history.fills()), reminders.views(history.reminders(), summary.odometer()),
+        var fuel = fuelEntries.rows(vehicle, history.fills());
+        var recent = fuel.isEmpty() ? fuel : FuelEntries.within(fuel, fuel.getFirst().entry().filledAt.plusNanos(1), FUEL_MONTHS);
+        return new Page(summary, recent, fuel.size(), reminders.views(history.reminders(), summary.odometer()),
                 serviceRecords.rows(history.services()), history.expenses(), trips.forVehicle(vehicleId));
     }
 }
