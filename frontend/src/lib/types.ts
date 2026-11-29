@@ -178,6 +178,8 @@ export interface Expense {
 
 export interface Stretch {
   endId: number
+  /** When the fill-up that closed it was. */
+  endAt: string
   distance: number
   volume: number
   cost: number
@@ -419,7 +421,10 @@ export interface ChannelList {
 /** Everything the vehicle page shows, in one request: its tabs are ready before you switch to them. */
 export interface VehiclePageData {
   summary: Summary
+  /** The last twelve months of fill-ups (up to the newest), newest first; older months are fetched as they're wanted. */
   fuel: FuelRow[]
+  /** How many fill-ups there are in all. */
+  fuelCount: number
   reminders: ReminderView[]
   services: ServiceRow[]
   expenses: Expense[]

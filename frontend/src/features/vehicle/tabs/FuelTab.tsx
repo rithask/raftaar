@@ -2,31 +2,44 @@ import { CloudArrowUp, GasPump, Warning } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { api } from '@/lib/api'
-import { date, dateTime, economyUnit, km, money, money2, n1, n2 } from '@/lib/format'
+import { date, dateTime, economyUnit, km, money, money2, monthStart, n1, n2 } from '@/lib/format'
 import { amounts, useOutbox } from '@/lib/outbox'
 import { type FuelRow, type Summary } from '@/lib/types'
 import { useHidden } from '@/lib/undo'
 import { useSave } from '@/lib/useSave'
 import { MileageChart, PriceChart } from '../LazyCharts'
-import { Badge, Button, EmptyState, IconBadge, List, listItem, ListRow, RowMeta, Section, Swatch, usualRange } from '@/ui'
-import { refresh } from '@/lib/queries'
+import { Badge, Button, EmptyState, ErrorText, IconBadge, List, listItem, ListRow, RowMeta, Section, Swatch, usualRange } from '@/ui'
+import { refresh, useOlderFills } from '@/lib/queries'
 
 export const SOURCE = { MANUAL: '', HISAAB: 'Hisaab', GEOPULSE: 'GeoPulse', HISAAB_GEOPULSE: 'Hisaab + GeoPulse' } as const
-export function FuelTab({ vehicleId, summary, fills, onOpen }: { vehicleId: number; summary: Summary; fills: FuelRow[]; onOpen: (fill: FuelRow) => void }) {
+/**
+ * A vehicle's fill-ups: mileage and price charts, then the fill-ups by month. {@code fills}: the last twelve months
+ * (the vehicle's page brings those); older months are fetched as Show earlier months reaches them. {@code fillCount}:
+ * how many there are in all.
+ */
+export function FuelTab({ vehicleId, summary, fills, fillCount, onOpen }: {
+  vehicleId: number; summary: Summary; fills: FuelRow[]; fillCount: number; onOpen: (fill: FuelRow) => void
+}) {
   const resolve = useSave((fid: number) => api(`/fuel/${fid}/resolve`, { method: 'POST' }), { refresh: refresh.vehicleRecords, done: 'Marked as checked' })
   const waiting = useOutbox().filter((w) => w.vehicleId === vehicleId)
   const hidden = useHidden()
-  const list = fills.filter((fill) => !hidden(`fuel:${fill.entry.id}`))
+  const older = useOlderFills(vehicleId, fills.length ? monthStart(fills[fills.length - 1].entry.filledAt) : null, fills.length, fillCount)
+  const loaded = [...fills, ...(older.data?.pages.flatMap((page) => page.rows) ?? [])]
+  const list = loaded.filter((fill) => !hidden(`fuel:${fill.entry.id}`))
   const [shownMonths, setShownMonths] = useState(MONTHS_AT_A_TIME)
   if (!list.length && !waiting.length) return <EmptyState icon={<GasPump size={40} />} title="No fill-ups yet">Add each fill-up with the odometer reading. Mileage shows after two full tanks.</EmptyState>
-  const byId = new Map(list.map((fill) => [fill.entry.id, fill.entry]))
-  const chart = summary.economyHistory.map((stretch) => ({ when: date(byId.get(stretch.endId)?.filledAt, false), kmpl: stretch.kmPerUnit }))
+  const chart = summary.economyHistory.map((stretch) => ({ when: date(stretch.endAt, false), kmpl: stretch.kmPerUnit }))
   const unit = summary.unit
   const usual = usualRange(chart.map((c) => c.kmpl))
   const prices = [...list].reverse().map((fill) => ({ when: date(fill.entry.filledAt, false), paid: fill.entry.pricePerUnit, published: fill.publishedPrice }))
   const hasPublished = prices.some((p) => p.published != null)
-  const spent = list.reduce((t, fill) => t + fill.entry.totalCost, 0)
   const months = byMonth(list)
+  const moreOnServer = loaded.length < fillCount
+  // shows the next months, fetching more first when what's here is about to run out
+  const showEarlier = () => {
+    if (moreOnServer && months.length - shownMonths <= MONTHS_AT_A_TIME && !older.isFetching) void (older.data ? older.fetchNextPage() : older.refetch())
+    setShownMonths((shown) => shown + MONTHS_AT_A_TIME)
+  }
   return (
     <>
       {chart.length >= 2 && (
@@ -45,7 +58,7 @@ export function FuelTab({ vehicleId, summary, fills, onOpen }: { vehicleId: numb
           <PriceChart prices={prices} hasPublished={hasPublished} />
         </Section>
       )}
-      <Section title="Fill-ups" meta={`${list.length} · ${money(spent)}`}>
+      <Section title="Fill-ups" meta={`${fillCount} · ${money(summary.costs.fuel)}`}>
         {waiting.length > 0 && (
           <List>
             {waiting.map((w) => (
@@ -78,15 +91,19 @@ export function FuelTab({ vehicleId, summary, fills, onOpen }: { vehicleId: numb
             </List>
           </section>
         ))}
-        {months.length > shownMonths && (
-          <Button variant="secondary" className="w-full" onClick={() => setShownMonths((shown) => shown + MONTHS_AT_A_TIME)}>
-            Show earlier months ({months.length - shownMonths} more)
+        {(months.length > shownMonths || moreOnServer) && (
+          <Button variant="secondary" className="w-full" busy={older.isFetching} onClick={showEarlier}>
+            Show earlier months ({fillCount - shownFills(months, shownMonths)} more fill-ups)
           </Button>
         )}
+        <ErrorText error={older.error} />
       </Section>
     </>
   )
 }
+
+/** How many fill-ups the first {@code shown} months hold. */
+const shownFills = (months: ReturnType<typeof byMonth>, shown: number) => months.slice(0, shown).reduce((total, month) => total + month.fills.length, 0)
 
 /** How many months of fill-ups show at first, and how many more each "Show earlier months" adds. */
 const MONTHS_AT_A_TIME = 6

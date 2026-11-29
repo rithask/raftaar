@@ -1,7 +1,8 @@
 import { queryOptions, useInfiniteQuery, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { api } from './api'
-import type { AccountView, ChannelList, DocView, FuelPrice, Garage, HandledPage, ImportBatch, Inbox, PushDevice, SearchHit, Integration, OdometerReading, Vehicle, VehiclePageData } from './types'
+import { monthStart } from './format'
+import type { AccountView, ChannelList, DocView, FuelPrice, FuelRow, Garage, HandledPage, ImportBatch, Inbox, PushDevice, SearchHit, Integration, OdometerReading, Vehicle, VehiclePageData } from './types'
 
 /**
  * Every piece of server data the app reads, by name: its cache key and where it comes from. A key that's a prefix
@@ -13,6 +14,8 @@ export const keys = {
   vehicles: ['vehicles'] as const,
   vehiclePages: ['vehicle-page'] as const,
   vehiclePage: (vehicleId: number) => ['vehicle-page', vehicleId] as const,
+  /** Under the vehicle's page, so whatever refreshes the page refreshes these too. */
+  olderFills: (vehicleId: number) => ['vehicle-page', vehicleId, 'older-fuel'] as const,
   odometerHistories: ['odometer'] as const,
   odometerHistory: (vehicleId: number) => ['odometer', vehicleId] as const,
   documents: ['documents'] as const,
@@ -73,6 +76,29 @@ export const useSearch = (words: string) =>
   })
 export const usePush = () => useQuery({ queryKey: keys.push, queryFn: () => api<{ publicKey: string; devices: PushDevice[] }>('/push') })
 export const useImports = () => useQuery({ queryKey: keys.imports, queryFn: () => api<ImportBatch[]>('/imports') })
+/**
+ * A vehicle's fill-ups older than the ones its page brings, six months at a time, fetched only once asked for
+ * ({@code start}, from the Fuel tab's Show earlier months). {@code before}: the start of the oldest month the page
+ * has; {@code all}: how many fill-ups there are in all, so paging stops when every one is here.
+ */
+export function useOlderFills(vehicleId: number, before: string | null, loaded: number, all: number) {
+  const months = 6
+  return useInfiniteQuery({
+    queryKey: keys.olderFills(vehicleId),
+    queryFn: ({ pageParam }) => api<FuelRow[]>(`/vehicles/${vehicleId}/fuel?before=${encodeURIComponent(pageParam!)}&months=${months}`)
+      .then((rows) => ({ rows, before: pageParam! })),
+    initialPageParam: before,
+    getNextPageParam: (last, pages) => {
+      if (loaded + pages.reduce((total, page) => total + page.rows.length, 0) >= all) return undefined
+      // the start of the oldest month in this page, or, for a page of months with none, six months further back
+      return monthStart(last.rows.length ? last.rows[last.rows.length - 1].entry.filledAt : shiftMonths(last.before, -months))
+    },
+    enabled: false,
+  })
+}
+
+const shiftMonths = (iso: string, months: number) => { const at = new Date(iso); return new Date(at.getFullYear(), at.getMonth() + months, 1).toISOString() }
+
 /** The Inbox's Done list, a page at a time, newest first. */
 export const useHandled = () =>
   useInfiniteQuery({

@@ -20,6 +20,9 @@ export function date(iso: string | null | undefined, withYear = true) {
   return when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) })
 }
 
+/** The first moment of the month {@code iso} is in (local time), as ISO. */
+export const monthStart = (iso: string) => { const at = new Date(iso); return new Date(at.getFullYear(), at.getMonth(), 1).toISOString() }
+
 /** A day, with the year only when it isn't this one: "14 Dec", "3 Feb 2027". */
 export function dayOf(iso: string | null | undefined) {
   if (!iso) return '—'

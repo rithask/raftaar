@@ -14,7 +14,8 @@ import { FuelFab } from './QuickAdd'
 import { VehicleForm } from './VehicleForm'
 import { AttentionChip, CompactBar, Figure, Header, useInView } from './VehicleHeader'
 import { type Open } from './open'
-import { type VehiclePageData } from '@/lib/types'
+import { api } from '@/lib/api'
+import { type FuelRow, type VehiclePageData } from '@/lib/types'
 import { useOpenParam } from '@/lib/useOpenParam'
 import { FuelTab } from './tabs/FuelTab'
 import { PapersSection } from './tabs/PapersTab'
@@ -39,7 +40,7 @@ export function VehiclePage() {
 
   if (page.isLoading) return <Loading />
   if (page.error) return <ErrorText error={page.error} />
-  const { summary, fuel, reminders, services, expenses, trips } = page.data!
+  const { summary, fuel, fuelCount, reminders, services, expenses, trips } = page.data!
   const vehicle = summary.vehicle
   const currentKm = summary.odometer.estimated ?? summary.odometer.known
   const activeVehicles = (vehicles.data ?? [vehicle]).filter((x) => !x.archived || x.id === vehicle.id)
@@ -111,7 +112,7 @@ export function VehiclePage() {
       {/* the tabs' pages side by side: tap a tab or swipe between them */}
       <div className="min-w-0 xl:col-start-1 xl:row-start-1">
         <TabPager initial={startTab(params.get('tab'))} tabs={[
-          { value: 'fuel', label: 'Fuel', content: <FuelTab vehicleId={id} summary={summary} fills={fuel} onOpen={(fill) => setOpen({ kind: 'fuel', row: fill })} /> },
+          { value: 'fuel', label: 'Fuel', content: <FuelTab vehicleId={id} summary={summary} fills={fuel} fillCount={fuelCount} onOpen={(fill) => setOpen({ kind: 'fuel', row: fill })} /> },
           {
             value: 'upkeep', label: 'Upkeep', dot: worst(due.some((reminderView) => reminderView.status.state === 'OVERDUE'), due.length > 0),
             content: (
@@ -152,9 +153,13 @@ const TABS = ['fuel', 'upkeep', 'papers', 'spend', 'trips'] as const
 const startTab = (tab: string | null) => TABS.find((value) => value === tab)
 
 /** A record of this vehicle as something to open, from its kind and id (see useOpenParam); null when it's gone. */
-function recordToOpen(data: VehiclePageData, kind: string, id: number): Open {
+function recordToOpen(data: VehiclePageData, kind: string, id: number): Open | Promise<Open> {
   switch (kind) {
-    case 'fuel': { const row = data.fuel.find((fill) => fill.entry.id === id); return row ? { kind: 'fuel', row } : null }
+    case 'fuel': {
+      // the page brings the last twelve months: an older fill-up (from search) is fetched
+      const row = data.fuel.find((fill) => fill.entry.id === id)
+      return row ? { kind: 'fuel', row } : api<FuelRow>(`/fuel/${id}`).then((fetched): Open => ({ kind: 'fuel', row: fetched }))
+    }
     case 'service': { const row = data.services.find((service) => service.record.id === id); return row ? { kind: 'service', row } : null }
     case 'expense': { const e = data.expenses.find((expense) => expense.id === id); return e ? { kind: 'expense', e } : null }
     case 'reminder': { const reminderView = data.reminders.find((view) => view.reminder.id === id); return reminderView ? { kind: 'reminder', reminderView } : null }
