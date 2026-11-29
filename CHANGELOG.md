@@ -5,6 +5,15 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ## [Unreleased]
 
+### Changed
+
+- Opening the app shows what it showed last time straight away, then refreshes it, instead of waiting for the
+  server first. It's kept on the phone only while you're signed in, and forgotten when you sign out.
+- The first screens after the server starts (after an upgrade, say) open as quickly as later ones: the server warms
+  itself up as it starts, in the background.
+- A vehicle's page loads its last twelve months of fill-ups; the Fuel tab fetches older months as you reach them,
+  so the page stays quick however long the history gets.
+
 ## [0.10.0] - 2026-11-28
 
 ### Added
