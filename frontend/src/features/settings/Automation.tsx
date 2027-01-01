@@ -1,3 +1,4 @@
+import { ExpenseSchedules } from './ExpenseSchedules'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useSave } from '@/lib/useSave'
@@ -19,6 +20,7 @@ export function Automation() {
         <p className="text-sm text-caption">Review decisions in Inbox → Done. Restore a trip to undo an assignment.</p>
         <ErrorText error={change.error ?? routes.error} />
       </Card>
+      <ExpenseSchedules />
     </div>
   )
 }
