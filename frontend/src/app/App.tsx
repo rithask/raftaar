@@ -17,6 +17,7 @@ const VehiclePage = lazy(() => loadVehiclePage().then((page) => ({ default: page
 const InboxPage = lazy(() => import('@/features/inbox/InboxPage').then((page) => ({ default: page.InboxPage })))
 const PapersPage = lazy(() => import('@/features/papers/PapersPage').then((page) => ({ default: page.PapersPage })))
 const SearchPage = lazy(() => import('@/features/search/SearchPage').then((page) => ({ default: page.SearchPage })))
+const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((page) => ({ default: page.SettingsPage })))
 
 export function App() {
@@ -42,6 +43,7 @@ export function App() {
           <Route path="vehicles/:id" element={<VehiclePage />} />
           <Route path="inbox" element={<InboxPage />} />
           <Route path="papers" element={<PapersPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/:section" element={<SettingsPage />} />

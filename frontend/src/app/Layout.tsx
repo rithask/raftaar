@@ -3,7 +3,7 @@ import { GlobalQuickAdd } from './GlobalQuickAdd'
 import { RecordSyncStatus } from './RecordSyncStatus'
 import { QueuedTrips, useQueuedTrips } from './TripQueueProvider'
 import { NavigationState, useScrollRestoration } from '@/lib/navigationState'
-import { CaretDoubleLeft, Garage, Gear, MagnifyingGlass, Scroll, SignOut, Tray } from '@phosphor-icons/react'
+import { ChartBar, CaretDoubleLeft, Garage, Gear, MagnifyingGlass, Scroll, SignOut, Tray } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -22,6 +22,7 @@ const tabs = [
   { to: '/', label: 'Garage', Icon: Garage },
   { to: '/inbox', label: 'Inbox', Icon: Tray },
   { to: '/papers', label: 'Papers', Icon: Scroll },
+  { to: '/reports', label: 'Reports', Icon: ChartBar },
   { to: '/settings', label: 'Settings', Icon: Gear },
 ]
 type Tab = (typeof tabs)[number]
@@ -291,7 +292,7 @@ function BottomBar({ waiting }: { waiting: number }) {
 function BarItem({ tab: { to, label, Icon }, open, count }: { tab: Tab; open: boolean; count: number }) {
   return (
     <Link to={to} aria-label={label} aria-current={open ? 'page' : undefined}
-      className={cx('relative select-none rounded-full', open ? 'min-w-0 flex-1' : 'w-12 shrink-0 min-[360px]:w-14')}>
+      className={cx('relative select-none rounded-full', open ? 'min-w-0 flex-1' : 'w-10 shrink-0 min-[360px]:w-12 min-[410px]:w-14')}>
       <motion.span
         layout
         transition={spring}
