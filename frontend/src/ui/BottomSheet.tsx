@@ -2,6 +2,7 @@ import { motion, useIsPresent, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { easeOut } from './motion'
+import { useSheetDrag } from './useSheetDrag'
 import { useSheetHistory } from './useSheetHistory'
 
 interface BottomSheetProperties {
@@ -17,6 +18,7 @@ export function BottomSheet({ label, form, children, onClose }: BottomSheetPrope
   const dialog = useRef<HTMLDialogElement>(null)
   const isPresent = useIsPresent()
   const reducedMotion = useReducedMotion()
+  const drag = useSheetDrag(onClose, !!reducedMotion)
   const compact = window.matchMedia('(max-width: 639px)').matches
   const hiddenPanel = compact ? { y: '100%', opacity: 1 } : { y: '32px', opacity: 0 }
 
@@ -44,22 +46,29 @@ export function BottomSheet({ label, form, children, onClose }: BottomSheetPrope
     >
       <motion.div
         aria-hidden
-        className="absolute inset-0 bg-stone-950/30 backdrop-blur-[6px] dark:bg-black/45"
+        className="absolute inset-0"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: reducedMotion ? 0 : 0.2, ease: 'easeOut' }}
         onClick={onClose}
-      />
+      >
+        <motion.div className="size-full bg-stone-950/30 backdrop-blur-[6px] dark:bg-black/45" style={{ opacity: drag.backdropOpacity }} />
+      </motion.div>
       <motion.div
         inert={!isPresent}
         initial={reducedMotion ? false : hiddenPanel}
         animate={{ y: compact ? '0%' : '0px', opacity: 1 }}
         transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
         exit={{ ...hiddenPanel, transition: { duration: reducedMotion ? 0 : 0.2, ease: easeOut } }}
-        className={`relative max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-stone-900 ${form ? 'max-w-lg' : 'max-w-xl text-sm'}`}
+        className={`relative w-full ${form ? 'max-w-lg' : 'max-w-xl text-sm'}`}
       >
-        {children}
+        <motion.div style={{ y: drag.offset }} className="max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-stone-900">
+          <div aria-hidden className="sticky top-0 z-10 grid h-7 touch-none select-none place-items-center bg-white sm:hidden dark:bg-stone-900" {...drag.handlers}>
+            <span className="h-1 w-10 rounded-full bg-stone-300 dark:bg-stone-600" />
+          </div>
+          {children}
+        </motion.div>
       </motion.div>
     </dialog>,
     document.body,

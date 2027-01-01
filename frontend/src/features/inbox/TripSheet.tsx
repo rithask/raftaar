@@ -80,7 +80,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
   const hasCoordinates = start || end || points.data?.length
   return (
     <BottomSheet label={title} onClose={onClose}>
-      <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
+      <div className="space-y-4 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="trip-heading" className="truncate text-lg font-semibold tracking-tight">{title}</h2>
