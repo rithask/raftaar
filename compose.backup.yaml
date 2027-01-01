@@ -1,0 +1,23 @@
+# Optional daily verified database backups. Use with compose.yaml.
+services:
+  backup:
+    image: postgres:${POSTGRES_VERSION:-18}-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-raftaar}
+      PGUSER: ${POSTGRES_USER:-raftaar}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      BACKUP_DIRECTORY: /backups
+    volumes:
+      - ./scripts/verified-backup.sh:/verified-backup.sh:ro
+      - ./data/backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if sh /verified-backup.sh; then sleep 86400; else echo 'Backup failed, retrying in an hour' >&2; sleep 3600; fi
+        done
