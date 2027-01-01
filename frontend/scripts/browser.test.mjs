@@ -511,3 +511,49 @@ test('phase four local raster map survives reload with outbound tiles blocked', 
   await button('Remove offline map').click()
   await page.getByText('Offline map removed.').waitFor()
 })
+
+test('drag preview persists on reload', async () => {
+  page = await browser.newPage({ viewport: { width: 900, height: 950 } })
+  await signIn()
+  await button('Customize').click()
+  const handle = page.locator('main li').filter({ hasText: 'Coming up' }).locator('svg').first()
+  await handle.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(600)
+  const bounds = await handle.boundingBox()
+  await page.mouse.move(bounds.x + 5, bounds.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + 5, bounds.y - 55, { steps: 18 })
+  await page.mouse.up()
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('raftaar.dashboard'))?.[0] === 'attention')
+  await page.reload()
+  await button('Customize').waitFor()
+  const headings = await page.locator('main h3').allTextContents()
+  assert.ok(headings.indexOf('Coming up') < headings.indexOf('This month'))
+})
+
+test('due schedule logs once and duplicate warning prevents accidental resubmission', async () => {
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn()
+  const endpoint = origin + '/api/automation/expenses'
+  const today = new Date().toLocaleDateString('sv-SE')
+  const title = 'Scheduled parking ' + Date.now()
+  const data = { vehicleId: 1, title, amount: 450, category: 'PARKING', intervalMonths: 1, firstDue: today }
+  const expenses = async () => (await (await page.request.get(origin + '/api/vehicles/1/expenses')).json()).filter(record => record.title === title)
+  try {
+    assert.ok((await page.request.post(endpoint, { data })).ok())
+    assert.equal((await expenses()).length, 1)
+    await button('Quick add').click()
+    await dialogButton('Add expense').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('What').fill(title)
+    await dialog.getByLabel('Amount (₹)').fill('450')
+    await dialog.getByText(/similar record/).waitFor()
+    await dialogButton('Save').click()
+    await dialog.getByText(/Save again/).waitFor()
+    assert.equal((await expenses()).length, 1)
+  } finally {
+    const schedules = await (await page.request.get(endpoint)).json()
+    for (const schedule of schedules.filter(schedule => schedule.title === title)) await page.request.delete(endpoint + '/' + schedule.id)
+    for (const expense of await expenses()) await page.request.delete(origin + '/api/expenses/' + expense.id)
+  }
+})
