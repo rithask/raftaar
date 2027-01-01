@@ -1,3 +1,4 @@
+import { CommandPalette } from './CommandPalette'
 import { PullToRefresh } from './PullToRefresh'
 import { GlobalQuickAdd } from './GlobalQuickAdd'
 import { RecordSyncStatus } from './RecordSyncStatus'
@@ -177,6 +178,7 @@ function Sidebar({ garage, waiting, collapsed, onToggle }: { garage?: GarageData
         <span className={cx('hidden text-[22px] leading-none font-bold tracking-tight whitespace-nowrap', wide('lg:inline'))}>Raftaar</span>
       </Link>
 
+      <CommandPalette pages={tabs} vehicles={garage?.vehicles ?? []} className={cx(item, quiet)} labelClass={label} />
       <Link to="/search" title="Search (/)" aria-current={pathname === '/search' ? 'page' : undefined}
         className={cx(item, 'mb-1 transition-colors', pathname === '/search' ? chosen : quiet)}>
         {pathname === '/search' && <Highlight />}
