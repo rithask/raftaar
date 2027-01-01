@@ -1,3 +1,4 @@
+import { FuelForecast } from '../Forecasts'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { useRememberedState } from '@/lib/navigationState'
 import { CloudArrowUp, GasPump, Warning } from '@phosphor-icons/react'
@@ -45,6 +46,7 @@ export function FuelTab({ vehicleId, summary, fills, fillCount, onOpen }: {
   }
   return (
     <>
+      <FuelForecast fills={list} summary={summary} />
       {chart.length >= 2 && (
         <Section title="Mileage per tank" meta={usual ? `${economyUnit(unit)} · usually ${n1(usual.low)}–${n1(usual.high)}` : economyUnit(unit)}>
           <MileageChart tanks={chart} usual={usual} unit={unit} />
