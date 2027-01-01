@@ -52,12 +52,12 @@ public class InboxController {
         trips.changeCategory(id, category.name());
     }
 
-    public record RouteSample(double lat, double lng, Instant timestamp) {}
+    public record RouteSample(double lat, double lng, Instant timestamp, Double altitude) {}
 
     @GetMapping("/trips/{id}/points")
     public List<RouteSample> points(@PathVariable Long id) {
         return trips.samples(id).stream()
-                .map(point -> new RouteSample(point.coordinates().lat(), point.coordinates().lng(), point.timestamp()))
+                .map(point -> new RouteSample(point.coordinates().lat(), point.coordinates().lng(), point.timestamp(), point.altitude()))
                 .toList();
     }
 

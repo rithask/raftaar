@@ -39,7 +39,12 @@ public class GeoPulseClient {
     public record Coordinates(double lat, double lng) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Point(Instant timestamp, Coordinates coordinates, Double accuracy, Double velocity) {
+    public record Point(Instant timestamp, Coordinates coordinates, Double accuracy, Double velocity,
+                        @com.fasterxml.jackson.annotation.JsonAlias("elevation") Double altitude) {
+        public Point(Instant timestamp, Coordinates coordinates, Double accuracy, Double velocity) {
+            this(timestamp, coordinates, accuracy, velocity, null);
+        }
+
         public boolean hasUsableCoordinates() {
             return coordinates != null && (accuracy == null || accuracy <= 50)
                     && Math.abs(coordinates.lat()) <= 90 && Math.abs(coordinates.lng()) <= 180;

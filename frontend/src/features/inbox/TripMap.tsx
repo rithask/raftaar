@@ -12,6 +12,8 @@ interface TripMapProperties {
   start: Position | null
   end: Position | null
   points?: Position[]
+  expanded?: boolean
+  elevations?: number[]
   timestamps?: number[]
   heatmap?: boolean
   showPoints: boolean
@@ -142,7 +144,7 @@ export default function TripMap(properties: TripMapProperties) {
     <>
       <div ref={container} className={cx('!absolute inset-0 text-stone-900 transition-opacity duration-200', loading && 'opacity-0')} />
       {loading && !heatmap && <RoutePreview points={points} />}
-      {!heatmap && !loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} timestamps={properties.timestamps} />}
+      {!heatmap && !loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} timestamps={properties.timestamps} expanded={properties.expanded} elevations={properties.elevations} />}
       {!loading && settings.mode !== 'vector' && (
         <div className="absolute bottom-0 right-0 max-w-full bg-white/90 px-2 text-[10px] text-stone-700">
           {settings.mode === 'raster' && <span>{settings.credit} · </span>}

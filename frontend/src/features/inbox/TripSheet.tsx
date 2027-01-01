@@ -38,16 +38,18 @@ function position(longitude: number | null, latitude: number | null): Position |
 }
 
 async function loadPoints(tripId: number, signal: AbortSignal) {
-  const samples = await api<{ lat: number; lng: number; timestamp?: string }[]>(`/trips/${tripId}/points`, { signal })
+  const samples = await api<{ lat: number; lng: number; timestamp?: string; altitude?: number }[]>(`/trips/${tripId}/points`, { signal })
   const points: Position[] = []
+  const elevations: number[] = []
   const timestamps: number[] = []
   for (const sample of samples) {
     const coordinates = position(sample.lng, sample.lat)
     if (!coordinates) continue
     points.push(coordinates)
+    elevations.push(sample.altitude ?? NaN)
     timestamps.push(Date.parse(sample.timestamp ?? ''))
   }
-  return { points, timestamps }
+  return { points, timestamps, elevations }
 }
 
 export function tripPointsQuery(tripIdentifier: number) {
@@ -67,6 +69,7 @@ function useJourneyRoute(trip: Trip) {
     if (!previous.data || !points.data) return points.data ?? previous.data
     return {
       points: [...previous.data.points, ...points.data.points],
+      elevations: [...previous.data.elevations, ...points.data.elevations],
       timestamps: [...previous.data.timestamps, ...points.data.timestamps],
     }
   }, [previous.data, points.data])
@@ -131,10 +134,11 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           expanded ? 'h-dvh' : 'h-[clamp(13rem,39dvh,24rem)] rounded-2xl')}>
           <ErrorBoundary fallback="section">
             <Suspense fallback={<RoutePreview points={track} />}>
-              {hasCoordinates ? <TripMap start={start} end={end} points={track} timestamps={route?.timestamps} showPoints={showPoints} /> :
+              {hasCoordinates ? <TripMap start={start} end={end} points={track} expanded={expanded} elevations={route?.elevations} timestamps={route?.timestamps} showPoints={showPoints} /> :
                 loading ? <Spinner /> : <p>No coordinates available</p>}
             </Suspense>
           </ErrorBoundary>
+          {expanded && <div className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] inset-x-16 mx-auto w-fit max-w-[55%] truncate rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-stone-900 shadow-sm backdrop-blur-md">{title}</div>}
           <button aria-label={expanded ? 'Exit full screen' : 'Full screen map'} onClick={() => setExpanded(!expanded)}
             className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 rounded-xl bg-white p-2.5 text-stone-900 shadow-md">
             {expanded ? <CornersIn size={18} /> : <CornersOut size={18} />}

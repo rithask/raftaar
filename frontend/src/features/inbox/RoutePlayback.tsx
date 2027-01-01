@@ -1,3 +1,4 @@
+import { RouteProfile } from './RouteProfile'
 import { Pause, Play, ArrowClockwise } from '@phosphor-icons/react'
 import { LngLat, Marker, type Map } from 'maplibre-gl'
 import { useEffect, useMemo, useState } from 'react'
@@ -31,10 +32,12 @@ function measureRoute(points: Position[], timestamps?: number[]) {
     const longitudeChange = (points[end][0] - longitude + 540) % 360 - 180
     return [longitude + fraction * longitudeChange, latitude + fraction * (points[end][1] - latitude)]
   }
-  return { length, positionAt, timed }
+  const speeds = timed ? distances.map((distance, index) => index === 0 ? 0 :
+    (distance - distances[index - 1]) * 3600 / (offsets[index] - offsets[index - 1])) : undefined
+  return { length, positionAt, timed, offsets, speeds }
 }
 
-export function RoutePlayback({ map, points, timestamps }: { map: Map; points: Position[]; timestamps?: number[] }) {
+export function RoutePlayback({ map, points, timestamps, expanded, elevations }: { expanded?: boolean; elevations?: number[]; map: Map; points: Position[]; timestamps?: number[] }) {
   const [speed, setSpeed] = useState(1)
   const [following, setFollowing] = useState(false)
   const route = useMemo(() => measureRoute(points, timestamps), [points, timestamps])
@@ -91,7 +94,14 @@ export function RoutePlayback({ map, points, timestamps }: { map: Map; points: P
   }
 
   return (
-    <div className="absolute inset-x-3 bottom-7 flex items-center gap-2 rounded-full bg-white/95 px-3 py-1 text-stone-900 shadow-md">
+    <>
+      {expanded && (route.speeds || elevations?.every(Number.isFinite)) && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] space-y-2 rounded-2xl bg-white/90 px-4 py-2 text-stone-900 shadow-md backdrop-blur-md">
+          {route.speeds && <RouteProfile label="Speed" unit="km/h" offsets={route.offsets} values={route.speeds} progress={progress} />}
+          {elevations?.every(Number.isFinite) && <RouteProfile label="Elevation" unit="m" offsets={route.offsets} values={elevations} progress={progress} />}
+        </div>
+      )}
+    <div className="absolute inset-x-3 bottom-[calc(1.75rem+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full bg-white/95 px-3 py-1 text-stone-900 shadow-md">
       <button type="button" className="p-2" aria-label={playing ? 'Pause route' : 'Play route'} onClick={togglePlayback}>
         <Icon weight="fill" size={16} />
       </button>
@@ -108,5 +118,6 @@ export function RoutePlayback({ map, points, timestamps }: { map: Map; points: P
         ? new Date(timestamps[0] + route.length * progress).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
         : Math.round(progress * 100) + '%'}</span>
     </div>
+    </>
   )
 }
