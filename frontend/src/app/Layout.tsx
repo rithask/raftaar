@@ -1,3 +1,4 @@
+import { PullToRefresh } from './PullToRefresh'
 import { GlobalQuickAdd } from './GlobalQuickAdd'
 import { RecordSyncStatus } from './RecordSyncStatus'
 import { QueuedTrips, useQueuedTrips } from './TripQueueProvider'
@@ -54,6 +55,7 @@ export function Layout({ username }: { username: string }) {
   return (
     <div className={cx('min-h-dvh overflow-x-clip pb-28 transition-[padding] duration-300 ease-out sm:pb-10 sm:pl-[92px]', !collapsed && 'lg:pl-[280px]')}>
       {!location.pathname.startsWith('/vehicles/') && <GlobalQuickAdd vehicles={garage.data?.vehicles ?? []} />}
+      <PullToRefresh />
       <Sidebar garage={garage.data} waiting={waiting} collapsed={collapsed} onToggle={toggle} />
       {/* vehicle pages use the width for a second column; collapsing the sidebar gives the page the room */}
       <NavigationState.Provider value={navigationState}>
