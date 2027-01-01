@@ -1,3 +1,4 @@
+import { RecordSyncStatus } from './RecordSyncStatus'
 import { QueuedTrips, useQueuedTrips } from './TripQueueProvider'
 import { NavigationState, useScrollRestoration } from '@/lib/navigationState'
 import { CaretDoubleLeft, Garage, Gear, MagnifyingGlass, Scroll, SignOut, Tray } from '@phosphor-icons/react'
@@ -28,7 +29,7 @@ const sectionOf = (pathname: string) => (pathname.startsWith('/settings') ? '/se
 
 const depth = (path: string) => (path.startsWith('/vehicles/') ? 1 : 0)
 
-export function Layout() {
+export function Layout({ username }: { username: string }) {
   useSearchShortcut()
   const garage = useGarage()
   const queuedTrips = useQueuedTrips()
@@ -58,6 +59,7 @@ export function Layout() {
         location.pathname.startsWith('/vehicles/') && 'xl:max-w-6xl')}>
         <OutboxBar />
         <QueuedTrips />
+        <RecordSyncStatus username={username} />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={location.pathname.startsWith('/settings') ? '/settings' : location.pathname}

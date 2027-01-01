@@ -44,5 +44,5 @@ createRoot(document.getElementById('root')!).render(
 // Lets the app open without a connection, so a fill-up can be logged at a pump with no signal (public/sw.js).
 // Production builds only: in development it would serve stale files over the live reload.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined))
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { type: 'module' }).catch(() => undefined))
 }

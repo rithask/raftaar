@@ -1,3 +1,4 @@
+import { syncRecords } from './record-store.js'
 // Raftaar's service worker: lets the app open without a connection (at a pump with no signal), showing what was
 // last seen, so a fill-up can still be logged and sent later (see src/outbox.ts).
 //
@@ -9,7 +10,7 @@ const APP = 'raftaar-app-v1'
 const DATA = 'raftaar-data-v1'
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(APP).then((c) => c.addAll(['/'])).catch(() => undefined))
+  e.waitUntil(caches.open(APP).then((c) => c.addAll(['/', '/record-store.js'])).catch(() => undefined))
   self.skipWaiting()
 })
 
@@ -101,3 +102,16 @@ self.addEventListener('notificationclick', (e) => {
     return self.clients.openWindow(url)
   }))
 })
+
+self.addEventListener('sync', event => {
+  if (event.tag === 'vehicle-records') event.waitUntil(sendWaitingRecords())
+})
+
+async function sendWaitingRecords() {
+  const response = await fetch('/api/auth/me', { cache: 'no-store' })
+  if (!response.ok) return
+  const { username } = await response.json()
+  if (!username) return
+  await syncRecords(username)
+  for (const client of await self.clients.matchAll()) client.postMessage('raftaar:records-changed')
+}

@@ -37,7 +37,7 @@ export function App() {
   return (
     <TripQueueProvider username={me.data.username}>
       <Routes>
-        <Route element={<Layout />}>
+        <Route element={<Layout username={me.data.username} />}>
           <Route index element={<GaragePage />} />
           <Route path="vehicles/:id" element={<VehiclePage />} />
           <Route path="inbox" element={<InboxPage />} />
