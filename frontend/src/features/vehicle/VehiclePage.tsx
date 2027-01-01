@@ -158,6 +158,12 @@ const startTab = (tab: string | null) => TABS.find((value) => value === tab)
 /** A record of this vehicle as something to open, from its kind and id (see useOpenParam); null when it's gone. */
 function recordToOpen(data: VehiclePageData, kind: string, id: number): Open | Promise<Open> {
   switch (kind) {
+    case 'new-fuel': return { kind: 'fuel' }
+    case 'new-service': return { kind: 'service' }
+    case 'new-reminder': return { kind: 'reminder' }
+    case 'new-expense': return { kind: 'expense' }
+    case 'new-doc': return { kind: 'doc' }
+    case 'new-odometer': return { kind: 'odometer' }
     case 'fuel': {
       // the page brings the last twelve months: an older fill-up (from search) is fetched
       const row = data.fuel.find((fill) => fill.entry.id === id)
