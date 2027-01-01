@@ -1,3 +1,4 @@
+import { observePerformance } from '@/lib/performanceMonitor'
 import '@fontsource-variable/inter'
 import './index.css'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -21,6 +22,7 @@ const client = new QueryClient({
   },
 })
 
+observePerformance()
 setUndoClient(client) // deletes refresh the lists once they're sent
 // what the last launch showed, shown straight away and then refreshed (lib/keep.ts)
 restoreKept(client)
