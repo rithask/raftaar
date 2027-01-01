@@ -1,3 +1,4 @@
+import { ActivityCalendar } from './ActivityCalendar'
 import { ServiceTrends } from './ServiceTrends'
 import { FuelTrends } from './FuelTrends'
 import { DrivingPatterns } from './DrivingPatterns'
@@ -73,6 +74,7 @@ export default function ReportsPage() {
           <DrivingPatterns trips={trips} />
           <FuelTrends activities={activities} />
           <ServiceTrends activities={activities} />
+          <ActivityCalendar key={`${vehicleId}-${year}-${month}`} activities={activities} />
         </>}
     </div>
   )
