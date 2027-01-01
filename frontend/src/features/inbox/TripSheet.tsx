@@ -60,6 +60,28 @@ export function tripPointsQuery(tripIdentifier: number) {
   })
 }
 
+function useJourneyRoute(trip: Trip) {
+  const points = useQuery(tripPointsQuery(trip.id))
+  const previous = useQuery({ ...tripPointsQuery(trip.previousLegId ?? 0), enabled: !!trip.previousLegId })
+  const route = useMemo(() => {
+    if (!previous.data || !points.data) return points.data ?? previous.data
+    return {
+      points: [...previous.data.points, ...points.data.points],
+      timestamps: [...previous.data.timestamps, ...points.data.timestamps],
+    }
+  }, [previous.data, points.data])
+  function retry() {
+    if (points.isError) void points.refetch()
+    if (previous.isError) void previous.refetch()
+  }
+  return {
+    route,
+    loading: points.isFetching || previous.isFetching,
+    failed: points.isError || previous.isError,
+    retry,
+  }
+}
+
 interface TripSheetProperties {
   trip: Trip
   movement: string
@@ -75,15 +97,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
     try { savePointVisibility(visible) } catch { /* The control still works without storage. */ }
   }
 
-  const points = useQuery(tripPointsQuery(trip.id))
-  const previous = useQuery({ ...tripPointsQuery(trip.previousLegId ?? 0), enabled: !!trip.previousLegId })
-  const route = useMemo(() => {
-    if (!previous.data || !points.data) return points.data
-    return {
-      points: [...previous.data.points, ...points.data.points],
-      timestamps: [...previous.data.timestamps, ...points.data.timestamps],
-    }
-  }, [previous.data, points.data])
+  const { route, loading, failed, retry } = useJourneyRoute(trip)
   const track = route?.points
   const savedStart = useMemo(() => position(trip.startLon, trip.startLat), [trip.startLon, trip.startLat])
   const savedEnd = useMemo(() => position(trip.endLon, trip.endLat), [trip.endLon, trip.endLat])
@@ -118,7 +132,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           <ErrorBoundary fallback="section">
             <Suspense fallback={<RoutePreview points={track} />}>
               {hasCoordinates ? <TripMap start={start} end={end} points={track} timestamps={route?.timestamps} showPoints={showPoints} /> :
-                points.isPending ? <Spinner /> : <p>No coordinates available</p>}
+                loading ? <Spinner /> : <p>No coordinates available</p>}
             </Suspense>
           </ErrorBoundary>
           <button aria-label={expanded ? 'Exit full screen' : 'Full screen map'} onClick={() => setExpanded(!expanded)}
@@ -126,29 +140,29 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
             {expanded ? <CornersIn size={18} /> : <CornersOut size={18} />}
           </button>
         </div>
-        {!expanded && <>
-        <div className="flex items-center justify-between gap-2">
-          <div role="status" className="flex items-center gap-2 text-xs text-stone-500">
-            {points.isFetching ? <><Spinner /> Loading route…</> : points.isError ?
-              <>Route unavailable <button className="text-accent-strong underline" onClick={() => void points.refetch()}>Retry</button></> :
-              track?.length ? `${track.length.toLocaleString()} GPS points` : 'No GPS points'}
+        <div hidden={expanded} className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div role="status" className="flex items-center gap-2 text-xs text-stone-500">
+              {loading ? <><Spinner /> Loading route…</> : failed ?
+                <>Route unavailable <button className="text-accent-strong underline" onClick={retry}>Retry</button></> :
+                track?.length ? `${track.length.toLocaleString()} GPS points` : 'No GPS points'}
+            </div>
+            <div role="group" aria-label="Route display" className="flex rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
+              {[false, true].map(visible => (
+                <button key={String(visible)} aria-pressed={showPoints === visible} onClick={() => changeVisibility(visible)}
+                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-stone-500 transition hover:text-accent active:scale-95 aria-pressed:bg-white aria-pressed:text-accent aria-pressed:shadow-sm dark:aria-pressed:bg-stone-700">
+                  {visible ? <><DotsThreeOutline weight="fill" size={16} /> Points</> : <><Path size={16} /> Line</>}
+                </button>
+              ))}
+            </div>
           </div>
-          <div role="group" aria-label="Route display" className="flex rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
-            {[false, true].map(visible => (
-              <button key={String(visible)} aria-pressed={showPoints === visible} onClick={() => changeVisibility(visible)}
-                className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-stone-500 transition hover:text-accent active:scale-95 aria-pressed:bg-white aria-pressed:text-accent aria-pressed:shadow-sm dark:aria-pressed:bg-stone-700">
-                {visible ? <><DotsThreeOutline weight="fill" size={16} /> Points</> : <><Path size={16} /> Line</>}
-              </button>
-            ))}
+          <div className="space-y-3 px-1">
+            <TripStop label="Start" place={trip.startPlace} coordinates={start} timestamp={trip.startedAt} />
+            <TripStop label="End" place={trip.endPlace} coordinates={end} timestamp={trip.endedAt} />
           </div>
+          {children}
+          <TripCategory trip={trip} />
         </div>
-        <div className="space-y-3 px-1">
-          <TripStop label="Start" place={trip.startPlace} coordinates={start} timestamp={trip.startedAt} />
-          <TripStop label="End" place={trip.endPlace} coordinates={end} timestamp={trip.endedAt} />
-        </div>
-        {children}
-        <TripCategory trip={trip} />
-        </>}
       </div>
     </BottomSheet>
   )
