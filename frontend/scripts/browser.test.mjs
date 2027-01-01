@@ -1,3 +1,4 @@
+import { compareScreenshot } from './visualRegression.mjs'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright'
@@ -348,3 +349,31 @@ test('a repeated submission produces one expense even with concurrent delivery',
   assert.equal(matches.length, 1)
   assert.ok((await page.request.delete(origin + '/api/expenses/' + matches[0].id)).ok())
 })
+
+for (const [width, height, colorScheme] of [[390, 844, 'light'], [1280, 860, 'dark']]) {
+  test(`dashboard layout and quick add at ${width} pixels`, async () => {
+    page = await browser.newPage({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce' })
+    await signIn()
+    await button('Customize').click()
+    await button('Move Coming up up').click()
+    await button('Done').click()
+    await page.reload()
+    await button('Customize').waitFor()
+    const headings = await page.locator('main h3').allTextContents()
+    assert.ok(headings.indexOf('Coming up') < headings.indexOf('This month'))
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await button('Quick add').click()
+    await dialogButton('Add expense').waitFor()
+    await page.waitForFunction(() => {
+      const panel = document.querySelector('dialog > div[inert], dialog > div.relative')
+      return panel && getComputedStyle(panel).opacity === '1' && getComputedStyle(panel).transform === 'none'
+    })
+    await compareScreenshot(page, 'quick-add-' + width)
+    await dialogButton('Add expense').click()
+    await page.getByPlaceholder('Crash guard, helmet, new tyres').waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 1)
+    await dialogButton('Close').click()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => document.body.style.overflow), '')
+  })
+}
