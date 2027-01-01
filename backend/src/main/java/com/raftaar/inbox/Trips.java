@@ -1,6 +1,7 @@
 package com.raftaar.inbox;
 
 import com.raftaar.common.Text;
+import com.raftaar.geopulse.GeoPulseClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.raftaar.vehicle.VehicleRepo;
@@ -16,9 +17,22 @@ public class Trips {
     private final TripRepo trips;
     private final VehicleRepo vehicles;
 
-    public Trips(TripRepo trips, VehicleRepo vehicles) {
+    private final GeoPulseClient geoPulse;
+
+    public Trips(TripRepo trips, VehicleRepo vehicles, GeoPulseClient geoPulse) {
+        this.geoPulse = geoPulse;
         this.trips = trips;
         this.vehicles = vehicles;
+    }
+
+    // Avoid keeping a database transaction open during the GeoPulse request.
+    public List<GeoPulseClient.Coordinates> points(Long id) {
+        Trip trip = trips.require(id, "Trip");
+        if (!geoPulse.configured() || trip.geopulseId == null || trip.startedAt == null || trip.endedAt == null
+                || !trip.endedAt.isAfter(trip.startedAt)) return List.of();
+        return geoPulse.points(trip.startedAt, trip.endedAt, 5000).stream()
+                .filter(GeoPulseClient.Point::hasUsableCoordinates)
+                .map(GeoPulseClient.Point::coordinates).toList();
     }
 
     @Transactional(readOnly = true)

@@ -1,6 +1,7 @@
 package com.raftaar.inbox;
 
 import com.raftaar.expense.Expense;
+import com.raftaar.geopulse.GeoPulseClient;
 import com.raftaar.fuel.FuelEntries;
 import com.raftaar.fuel.FuelEntry;
 import org.springframework.web.bind.annotation.*;
@@ -42,6 +43,11 @@ public class InboxController {
     public record TripIds(List<Long> tripIds) {}
 
     public record UndoAdd(Long recordId) {}
+
+    @GetMapping("/trips/{id}/points")
+    public List<GeoPulseClient.Coordinates> points(@PathVariable Long id) {
+        return trips.points(id);
+    }
 
     @PostMapping("/trips/{id}/assign")
     public Trip assign(@PathVariable Long id, @RequestBody Assign assign) {
