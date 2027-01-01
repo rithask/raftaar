@@ -77,7 +77,7 @@ export function Header({ vehicle, onEdit, onFuel, onPick }: { vehicle: Vehicle; 
           </div>
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pt-14 pb-3.5 text-white sm:pt-20 sm:pb-4">
             <div className="min-w-0">
-              <h1 className="truncate text-2xl leading-tight font-bold tracking-tight sm:text-[26px]">{vehicle.name}</h1>
+              <motion.h1 layout="position" layoutId={`vehicle-title-${vehicle.id}`} className="truncate text-2xl leading-tight font-bold tracking-tight sm:text-[26px]">{vehicle.name}</motion.h1>
               <p className="truncate text-sm text-white/75">{subtitle || facts}</p>
               {plate && <div className="mt-1.5">{plate}</div>}
             </div>
@@ -101,7 +101,7 @@ export function Header({ vehicle, onEdit, onFuel, onPick }: { vehicle: Vehicle; 
           <KindIcon kind={vehicle.kind} size={34} />
         </motion.div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[26px] leading-tight font-bold tracking-tight">{vehicle.name}</h1>
+          <motion.h1 layout="position" layoutId={`vehicle-title-${vehicle.id}`} className="truncate text-[26px] leading-tight font-bold tracking-tight">{vehicle.name}</motion.h1>
           <p className="truncate text-sm text-stone-500">{subtitle ? `${subtitle} · ${fuelLabel[vehicle.fuelType]}` : facts}</p>
           {plate && <div className="mt-1.5">{plate}</div>}
         </div>

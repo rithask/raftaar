@@ -111,7 +111,7 @@ function VehicleCard({ card, onFuel }: { card: GarageCard; onFuel: () => void })
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-12 text-white">
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="truncate text-xl font-semibold">{vehicle.name}</h2>
+                <motion.h2 layout="position" layoutId={`vehicle-title-${vehicle.id}`} className="truncate text-xl font-semibold">{vehicle.name}</motion.h2>
                 <p className="truncate text-sm text-white/75">{subtitle || ' '}</p>
               </div>
               {vehicle.registration && <span className="shrink-0 rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-stone-900">{vehicle.registration}</span>}
@@ -129,7 +129,7 @@ function VehicleCard({ card, onFuel }: { card: GarageCard; onFuel: () => void })
           <div className="flex items-center gap-3 px-4 pt-4">
             <IconBadge size="lg" square className="ring-1 ring-accent-strong/15"><KindIcon kind={vehicle.kind} size={26} /></IconBadge>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-lg leading-tight font-semibold">{vehicle.name}</h2>
+              <motion.h2 layout="position" layoutId={`vehicle-title-${vehicle.id}`} className="truncate text-lg leading-tight font-semibold">{vehicle.name}</motion.h2>
               {subtitle && <p className="truncate text-sm text-stone-500">{subtitle}</p>}
               {vehicle.registration && <span className="mt-1 inline-block whitespace-nowrap rounded-md bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-stone-900 ring-1 ring-stone-900/15">{vehicle.registration}</span>}
             </div>
