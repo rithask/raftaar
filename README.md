@@ -74,6 +74,48 @@ to register is `https://<this app>/login/oauth2/code/oidc`). Then:
 
 Locked out? Set `RESET_PASSWORD` in `.env`, restart, sign in with it, then remove it.
 
+## Trip maps
+
+In **Inbox → Trips to sort**, tap the map icon or trip title. The sheet shows the places,
+times, duration, distance and travel mode. Choose a vehicle or **Not mine** there, or close
+the sheet to continue selecting trips in bulk.
+
+The blue line connects GPS samples in time order, so gaps can appear as straight lines.
+Choose **Points** to see individual samples or **Line** to hide them. The choice is remembered
+in this browser and can also be changed under **Settings → Maps → Show GPS points**.
+Green marks the start and red marks the end. If GeoPulse repeats an endpoint, the pins
+use the first and last available samples. Raftaar requests the first 5,000 samples
+for the trip from GeoPulse when you open the sheet and skips readings with reported
+accuracy worse than 50 metres. Long tracks may stop early. If GPS history is unavailable,
+the saved endpoints can still appear.
+
+### Change the map provider
+
+MapLibre renders both formats and requires WebGL. The default uses the public OpenStreetMap
+raster service without a key. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+and choose another provider for heavy use.
+
+Open **Settings → Maps** and select a format. For MapTiler, replace `YOUR_KEY` with a
+public browser key restricted to your Raftaar origin. Check your plan and the provider's
+attribution requirements. See the [MapTiler Maps API](https://docs.maptiler.com/cloud/api/maps/)
+and [raster tile sizes](https://docs.maptiler.com/guides/map-reference/raster-tile-sizes/).
+
+| Format | Example URL |
+| --- | --- |
+| Custom raster | `https://api.maptiler.com/maps/streets-v4/256/{z}/{x}/{y}.png?key=YOUR_KEY` |
+| Custom vector | `https://api.maptiler.com/maps/streets-v4/style.json?key=YOUR_KEY` |
+
+- Raster requires a 256 px XYZ template with all three placeholders. Enter the provider
+  credit, such as `© MapTiler`. Raftaar displays the OpenStreetMap credit separately.
+- Vector requires a MapLibre style JSON URL with sources and layers. A raw tile URL alone
+  cannot tell MapLibre how to draw roads or labels.
+- Choose **Save map**, then reopen a trip. To reset, select **OpenStreetMap** and save.
+
+Use a trusted HTTPS provider that allows browser requests from your origin (CORS).
+The browser stores the URL, including any key, across sign-outs on this device. Never use
+a private token. The provider receives your IP and requests for the areas you view.
+Raftaar draws the GPS track locally in the browser.
+
 ## Fuel prices
 
 There's no free official API for Indian fuel prices. Raftaar learns the price per state from your fill-ups, you
