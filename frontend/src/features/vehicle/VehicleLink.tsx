@@ -15,5 +15,5 @@ export function VehicleLink({ vehicleId, ...rest }: Omit<ComponentProps<typeof L
     void loadVehiclePage()
     void loadCharts()
   }
-  return <Link {...rest} to={`/vehicles/${vehicleId}`} onPointerDown={prefetch} onMouseEnter={prefetch} />
+  return <Link {...rest} to={`/vehicles/${vehicleId}`} onPointerDown={prefetch} onMouseEnter={prefetch} onFocus={prefetch} />
 }

@@ -1,6 +1,6 @@
 import { RoutePreview } from './RoutePreview'
 import type { Position } from './TripMap'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { api } from '@/lib/api'
 import { dateTime, n2 } from '@/lib/format'
@@ -41,6 +41,16 @@ async function loadPoints(tripId: number, signal: AbortSignal) {
   return samples.map(sample => position(sample.lng, sample.lat)).filter(point => point !== null)
 }
 
+export function tripPointsQuery(tripIdentifier: number) {
+  return queryOptions({
+    queryKey: ['tripPoints', tripIdentifier],
+    queryFn: ({ signal }) => loadPoints(tripIdentifier, signal),
+    retry: false,
+    staleTime: 5 * 60_000,
+    gcTime: 5 * 60_000,
+  })
+}
+
 interface TripSheetProperties {
   trip: Trip
   movement: string
@@ -55,13 +65,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
     try { savePointVisibility(visible) } catch { /* The control still works without storage. */ }
   }
 
-  const points = useQuery({
-    queryKey: ['tripPoints', trip.id],
-    queryFn: ({ signal }) => loadPoints(trip.id, signal),
-    retry: false,
-    staleTime: 5 * 60_000,
-    gcTime: 5 * 60_000,
-  })
+  const points = useQuery(tripPointsQuery(trip.id))
   const savedStart = useMemo(() => position(trip.startLon, trip.startLat), [trip.startLon, trip.startLat])
   const savedEnd = useMemo(() => position(trip.endLon, trip.endLat), [trip.endLon, trip.endLat])
   // A timeline can name the same place at both ends of a round trip.

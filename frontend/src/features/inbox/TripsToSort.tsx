@@ -1,3 +1,4 @@
+import { useTripPrefetch } from './useTripPrefetch'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { CaretRight, Check, MapTrifold } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -8,7 +9,7 @@ import { useSave } from '@/lib/useSave'
 import { vehicleNames } from '@/lib/vehicles'
 import { KindIcon } from '@/features/vehicle/VehicleArt'
 import { Button, Card, Chip, SwipeRow, popSpring, Section, softSpring } from '@/ui'
-import { loadTripMap, TripSheet } from './TripSheet'
+import { TripSheet } from './TripSheet'
 import { byDay } from './byDay'
 import { cardMotion } from './cardMotion'
 import { inboxRequests } from './inboxRequests'
@@ -39,9 +40,7 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
   const days = useMemo(() => byDay(trips, (trip) => trip.startedAt), [trips])
   const toggle = (id: number) => setPicked((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
 
-  function prepareMap() {
-    void loadTripMap().catch(() => { /* The sheet shows a retry if loading fails. */ })
-  }
+  const prefetch = useTripPrefetch()
 
   function assignTrips(tripIds: number[], vehicleId: number | null) {
     setPicked([])
@@ -119,7 +118,9 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
                   </span>
                 </button>
                 <button className="group -my-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 text-left transition hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-accent-strong active:scale-[0.98] active:bg-accent-soft dark:hover:bg-stone-800 dark:active:bg-accent-soft"
-                  onPointerEnter={prepareMap} onFocus={prepareMap} aria-haspopup="dialog" onClick={() => setPreview(trip)}>
+                  onPointerEnter={event => { if (event.pointerType === 'mouse') prefetch.schedule(trip.id) }}
+                  onPointerLeave={prefetch.cancel} onBlur={prefetch.cancel} onFocus={() => prefetch.schedule(trip.id)}
+                  onPointerDown={() => prefetch.prepare(trip.id)} aria-haspopup="dialog" onClick={() => setPreview(trip)}>
                   <span className="rounded-lg bg-accent-soft p-2 text-accent-strong"><MapTrifold size={18} weight="duotone" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="num truncate text-sm font-medium">{tripTitle(trip)}</div>
