@@ -147,7 +147,7 @@ export default function TripMap(properties: TripMapProperties) {
       {!heatmap && !loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} timestamps={properties.timestamps} expanded={properties.expanded} elevations={properties.elevations} />}
       {!loading && settings.mode !== 'vector' && (
         <div className="absolute bottom-0 right-0 max-w-full bg-white/90 px-2 text-[10px] text-stone-700">
-          {settings.mode === 'raster' && <span>{settings.credit} · </span>}
+          {settings.mode !== 'osm' && <span>{settings.credit} · </span>}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline">© OpenStreetMap contributors</a>
         </div>
       )}

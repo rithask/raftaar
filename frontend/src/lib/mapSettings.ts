@@ -1,10 +1,11 @@
-export type MapSettings = { mode: 'osm' | 'raster' | 'vector'; url: string; credit: string }
+export type MapSettings = { mode: 'osm' | 'raster' | 'vector' | 'offline'; minimumZoom?: number; maximumZoom?: number; url: string; credit: string }
 export const defaultMapSettings: MapSettings = { mode: 'osm', url: '', credit: '' }
 export const mapStorageKey = 'raftaar.tripMap'
 
 export function isValidMapSettings(settings: MapSettings) {
   const { mode, url, credit } = settings
   if (mode === 'osm') return true
+  if (mode === 'offline') return typeof credit === 'string' && !!credit.trim() && /^region:\/\/[a-f0-9-]+\/\{z\}\/\{x\}\/\{y\}$/.test(url)
   if (typeof url !== 'string' || typeof credit !== 'string' || !URL.canParse(url)) return false
   const parsed = new URL(url)
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false

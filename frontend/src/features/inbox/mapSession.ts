@@ -1,5 +1,10 @@
-import { Map, NavigationControl, type LngLatBounds, type StyleSpecification } from 'maplibre-gl'
+import { addProtocol, Map, NavigationControl, type LngLatBounds, type StyleSpecification } from 'maplibre-gl'
 import type { MapSettings } from '@/lib/mapSettings'
+
+addProtocol('region', async (request, controller) => {
+  const { readTile } = await import('@/lib/offlineMap')
+  return { data: await readTile(request.url, controller.signal) }
+})
 
 const openStreetMapTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
@@ -9,7 +14,7 @@ function mapStyle(settings: MapSettings): StyleSpecification | string {
     version: 8,
     sources: {
       background: {
-        type: 'raster', tileSize: 256, maxzoom: 19,
+        type: 'raster', tileSize: 256, minzoom: settings.minimumZoom ?? 0, maxzoom: settings.maximumZoom ?? 19,
         tiles: [settings.mode === 'osm' ? openStreetMapTiles : settings.url],
       },
     },

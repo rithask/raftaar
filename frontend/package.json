@@ -17,6 +17,7 @@
     "@tanstack/react-virtual": "^3.15.7",
     "maplibre-gl": "^5.24.2",
     "motion": "14.14.0",
+    "pmtiles": "^4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.5",
