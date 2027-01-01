@@ -1,3 +1,4 @@
+import { temporaryIdentifier } from '@/lib/recordPreview'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { Trash } from '@phosphor-icons/react'
 import { useState } from 'react'
@@ -14,7 +15,14 @@ export function OdometerForm({ open, onClose, vehicleId, current, odometer }: {
 }) {
   const [when, setWhen] = useState(toLocalInput())
   const [value, setValue] = useState('')
-  const save = useSave(() => api(`/vehicles/${vehicleId}/odometer`, { body: { readAt: fromLocalInput(when), odometer: num(value) } }), { refresh: refresh.vehicleRecords, onDone: onClose, done: 'Reading saved' })
+  const save = useSave(() => api(`/vehicles/${vehicleId}/odometer`, { body: { readAt: fromLocalInput(when), odometer: num(value) } }), {
+    previewRecord: () => {
+      const reading = num(value)
+      if (reading == null) return
+      return { kind: 'reading', vehicleId, reading: { at: fromLocalInput(when), odometer: reading, source: 'MANUAL', id: temporaryIdentifier() } }
+    },
+    refresh: refresh.vehicleRecords, onDone: onClose, done: 'Reading saved',
+  })
   return (
     <FormScreen open={open} onClose={onClose} title="Odometer reading" onSave={() => save.mutate(undefined)} saving={save.isPending}>
       <div className="space-y-4">
