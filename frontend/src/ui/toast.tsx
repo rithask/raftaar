@@ -1,3 +1,4 @@
+import { vibrateOnAction } from './haptics'
 import { CheckCircle, WarningCircle } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -27,7 +28,7 @@ export function toast(text: string, tone: Toast['tone'] = 'ok', opts: { action?:
   const withAction = toasts.filter((other) => other.action)
   toasts = [...(shown.action ? withAction.slice(1 - MAX_WITH_ACTION) : withAction), shown]
   emit()
-  if (tone === 'ok' && 'vibrate' in navigator) navigator.vibrate?.(8) // a tiny tick on Android
+  if (tone === 'ok') vibrateOnAction()
   setTimeout(() => remove(shown.id), duration)
 }
 

@@ -46,7 +46,7 @@ export function useSave<Input, Result = unknown>(
     },
     onSuccess: (result, input) => {
       const refreshed = refetch()
-      if (pendingChanges || previewRecord) vibrateOnAction()
+      if (!done && (pendingChanges || previewRecord)) vibrateOnAction()
       if (done) {
         const said = typeof done === 'function' ? done(result, input) : done
         if (typeof said !== 'string') toast(said.failed, 'bad')
