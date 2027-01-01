@@ -1,5 +1,5 @@
-import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { Children, type ReactNode } from 'react'
 import { surface } from './Card'
 import { cx } from './cx'
 import { listItem, listParent, rowPress } from './motion'
@@ -10,16 +10,26 @@ export function List({ children, className, label, as }: { children: ReactNode; 
   return (
     <Box variants={listParent} initial="hidden" animate="show" aria-label={label}
       className={cx('divide-y divide-stone-900/5 overflow-hidden rounded-2xl dark:divide-white/5', surface, className)}>
-      {children}
+      <AnimatePresence>{Children.toArray(children)}</AnimatePresence>
     </Box>
   )
 }
 
 /** A row in a {@link List}: a button when it does something on tap, otherwise a plain row. */
 export function ListRow({ onClick, children, className }: { onClick?: () => void; children: ReactNode; className?: string }) {
-  const layout = cx('flex w-full items-center gap-3 px-4 py-3 text-left', className)
-  if (!onClick) return <motion.div variants={listItem} className={layout}>{children}</motion.div>
-  return <motion.button type="button" variants={listItem} onClick={onClick} className={cx(layout, rowPress)}>{children}</motion.button>
+  const isPresent = useIsPresent()
+  const reducedMotion = useReducedMotion()
+  const movement = {
+    layout: 'position' as const,
+    inert: !isPresent,
+    variants: listItem,
+    initial: 'hidden',
+    animate: 'show',
+    exit: { opacity: 0, height: 0, paddingBlock: 0, transition: { duration: reducedMotion ? 0 : 0.16 } },
+  }
+  const layout = cx('flex w-full overflow-hidden items-center gap-3 px-4 py-3 text-left', className)
+  if (!onClick) return <motion.div {...movement} className={layout}>{children}</motion.div>
+  return <motion.button type="button" {...movement} onClick={onClick} className={cx(layout, rowPress)}>{children}</motion.button>
 }
 
 /** A row's text: the title, and the quieter line of details under it. */

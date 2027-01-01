@@ -60,11 +60,13 @@ export function GaragePage() {
         </EmptyState>
       ) : (
         <motion.div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3" variants={listParent} initial="hidden" animate="show">
-          {active.map((card) => (
-            <motion.div key={card.vehicle.id} variants={listItem} layout>
-              <VehicleCard card={card} onFuel={() => setFuelFor(card)} />
-            </motion.div>
-          ))}
+          <AnimatePresence mode="popLayout">
+            {active.map((card) => (
+              <motion.div key={card.vehicle.id} variants={listItem} layout exit={{ opacity: 0, scale: 0.96 }}>
+                <VehicleCard card={card} onFuel={() => setFuelFor(card)} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </motion.div>
       )}
 
