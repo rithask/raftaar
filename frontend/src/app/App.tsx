@@ -1,3 +1,4 @@
+import { TripQueueProvider } from './TripQueueProvider'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
@@ -34,17 +35,19 @@ export function App() {
   if (me.isLoading) return <Loading />
   if (!me.data?.username) return <Suspense fallback={<Loading />}><Login /></Suspense>
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<GaragePage />} />
-        <Route path="vehicles/:id" element={<VehiclePage />} />
-        <Route path="inbox" element={<InboxPage />} />
-        <Route path="papers" element={<PapersPage />} />
-        <Route path="search" element={<SearchPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="settings/:section" element={<SettingsPage />} />
-        <Route path="*" element={<GaragePage />} />
-      </Route>
-    </Routes>
+    <TripQueueProvider username={me.data.username}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<GaragePage />} />
+          <Route path="vehicles/:id" element={<VehiclePage />} />
+          <Route path="inbox" element={<InboxPage />} />
+          <Route path="papers" element={<PapersPage />} />
+          <Route path="search" element={<SearchPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/:section" element={<SettingsPage />} />
+          <Route path="*" element={<GaragePage />} />
+        </Route>
+      </Routes>
+    </TripQueueProvider>
   )
 }

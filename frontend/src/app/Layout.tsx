@@ -1,3 +1,4 @@
+import { QueuedTrips, useQueuedTrips } from './TripQueueProvider'
 import { NavigationState, useScrollRestoration } from '@/lib/navigationState'
 import { CaretDoubleLeft, Garage, Gear, MagnifyingGlass, Scroll, SignOut, Tray } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -30,7 +31,8 @@ const depth = (path: string) => (path.startsWith('/vehicles/') ? 1 : 0)
 export function Layout() {
   useSearchShortcut()
   const garage = useGarage()
-  const waiting = (garage.data?.tripsToSort ?? 0) + (garage.data?.toConfirm ?? 0)
+  const queuedTrips = useQueuedTrips()
+  const waiting = Math.max(0, (garage.data?.tripsToSort ?? 0) - queuedTrips.size) + (garage.data?.toConfirm ?? 0)
   const location = useLocation()
   const outlet = useOutlet()
   const [navigationState] = useState(() => new Map<string, unknown>())
@@ -55,6 +57,7 @@ export function Layout() {
       <main className={cx('mx-auto max-w-4xl px-4 pt-4 sm:px-8 sm:pt-6 2xl:max-w-6xl', collapsed && 'lg:max-w-5xl',
         location.pathname.startsWith('/vehicles/') && 'xl:max-w-6xl')}>
         <OutboxBar />
+        <QueuedTrips />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={location.pathname.startsWith('/settings') ? '/settings' : location.pathname}

@@ -1,3 +1,6 @@
+import { useTripQueue, useQueuedTrips } from '@/app/TripQueueProvider'
+import type { TripAssignment } from '@/lib/tripQueue'
+import { unreachable } from '@/lib/outbox'
 import { useTripPrefetch } from './useTripPrefetch'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { CaretRight, Check, MapTrifold } from '@phosphor-icons/react'
@@ -23,18 +26,30 @@ function movementLabel(trip: Trip) {
 
 /** Trips by day. Tap a vehicle on a trip, or pick several and put them all on one vehicle. */
 export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[]; vehicles: Vehicle[] }) {
+  const queue = useTripQueue()
+  const queuedTrips = useQueuedTrips()
   const pendingChanges = usePendingChanges()
-  const trips = useMemo(() => importedTrips.filter(trip => !pendingChanges.has(`trip:${trip.id}`)), [importedTrips, pendingChanges])
+  const trips = useMemo(() => importedTrips.filter(trip => !queuedTrips.has(trip.id) && !pendingChanges.has(`trip:${trip.id}`)), [importedTrips, pendingChanges, queuedTrips])
   const [preview, setPreview] = useState<Trip | null>(null)
   const [picked, setPicked] = useState<number[]>([])
   const vehicleName = vehicleNames(vehicles)
   const assign = useSave(
-    (assignment: { ids: number[]; vehicleId: number | null }) => inboxRequests.assignTrips(assignment.ids, assignment.vehicleId).then(() => assignment),
+    async (assignment: TripAssignment) => {
+      try {
+        await inboxRequests.assignTrips(assignment.tripIds, assignment.vehicleId)
+        return { ...assignment, queued: false }
+      } catch (error) {
+        if (!unreachable(error)) throw error
+        queue.enqueue(assignment)
+        return { ...assignment, queued: true }
+      }
+    },
     {
       refresh: refresh.inbox,
-      pendingChanges: assignment => assignment.ids.map(tripId => `trip:${tripId}`),
-      done: ({ ids, vehicleId }) => `${ids.length === 1 ? 'Trip' : `${ids.length} trips`} ${vehicleId ? `added to ${vehicleName(vehicleId)}` : 'marked not mine'}`,
-      undo: ({ ids }) => inboxRequests.unassignTrips(ids),
+      pendingChanges: assignment => assignment.tripIds.map(tripId => `trip:${tripId}`),
+      done: ({ tripIds, vehicleId, queued }) => queued ? 'Trip changes queued' : `${tripIds.length === 1 ? 'Trip' : `${tripIds.length} trips`} ${vehicleId ? `added to ${vehicleName(vehicleId)}` : 'marked not mine'}`,
+      canUndo: result => !result.queued,
+      undo: ({ tripIds }) => inboxRequests.unassignTrips(tripIds),
     },
   )
   const days = useMemo(() => byDay(trips, (trip) => trip.startedAt), [trips])
@@ -45,7 +60,7 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
   function assignTrips(tripIds: number[], vehicleId: number | null) {
     setPicked([])
     setPreview(null)
-    assign.mutate({ ids: tripIds, vehicleId })
+    assign.mutate({ tripIds, vehicleId })
   }
 
   function rightSwipeFor(trip: Trip) {
@@ -69,6 +84,7 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
     )
   }
 
+  if (!trips.length && queuedTrips.size) return null
   return (
     <Section title="Trips to sort" meta={String(trips.length)} className="!space-y-3"
       action={picked.length === 0 && trips.length > 1 && <Button variant="ghost" className="!py-1 text-xs" onClick={() => setPicked(trips.map((trip) => trip.id))}>Select all</Button>}>
@@ -104,40 +120,40 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
             <motion.div key={trip.id} {...cardMotion}>
             <SwipeRow enabled={!picked.length} action="Not mine" onSwipe={() => assignTrips([trip.id], null)}
               rightSwipe={rightSwipeFor(trip)}>
-            <Card padded raised className={`!p-3 transition-shadow ${picked.includes(trip.id) ? 'ring-2 !ring-accent' : ''}`}>
-              <div className="flex items-center gap-3">
-                <button onClick={() => toggle(trip.id)} aria-pressed={picked.includes(trip.id)} className={`-m-2 flex size-10 shrink-0 items-center justify-center rounded-lg transition active:scale-90 active:bg-stone-100 dark:active:bg-stone-800`} aria-label="Select trip">
-                  <span className={`flex size-6 items-center justify-center rounded-md ring-1 ${picked.includes(trip.id) ? 'bg-accent text-on-accent ring-accent' : 'ring-stone-300 dark:ring-stone-600'}`}>
-                  <AnimatePresence>
-                    {picked.includes(trip.id) && (
-                      <motion.span key="tick" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={popSpring}>
-                        <Check size={14} weight="bold" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                  </span>
-                </button>
-                <button className="group -my-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 text-left transition hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-accent-strong active:scale-[0.98] active:bg-accent-soft dark:hover:bg-stone-800 dark:active:bg-accent-soft"
-                  onPointerEnter={event => { if (event.pointerType === 'mouse') prefetch.schedule(trip.id) }}
-                  onPointerLeave={prefetch.cancel} onBlur={prefetch.cancel} onFocus={() => prefetch.schedule(trip.id)}
-                  onPointerDown={() => prefetch.prepare(trip.id)} aria-haspopup="dialog" onClick={() => setPreview(trip)}>
-                  <span className="rounded-lg bg-accent-soft p-2 text-accent-strong"><MapTrifold size={18} weight="duotone" /></span>
-                  <div className="min-w-0 flex-1">
-                    <div className="num truncate text-sm font-medium">{tripTitle(trip)}</div>
-                    <div className="num truncate text-xs text-stone-500">
-                      {/* with its places as the title, when it was moves to this line */}
-                      {[tripPlaces(trip) ? tripWhen(trip) : null, movementLabel(trip)].filter(Boolean).join(' · ')}
+              <Card padded raised className={`!p-3 transition-shadow ${picked.includes(trip.id) ? 'ring-2 !ring-accent' : ''}`}>
+                <div className="flex items-center gap-3">
+                  <button onClick={() => toggle(trip.id)} aria-pressed={picked.includes(trip.id)} className={`-m-2 flex size-10 shrink-0 items-center justify-center rounded-lg transition active:scale-90 active:bg-stone-100 dark:active:bg-stone-800`} aria-label="Select trip">
+                    <span className={`flex size-6 items-center justify-center rounded-md ring-1 ${picked.includes(trip.id) ? 'bg-accent text-on-accent ring-accent' : 'ring-stone-300 dark:ring-stone-600'}`}>
+                    <AnimatePresence>
+                      {picked.includes(trip.id) && (
+                        <motion.span key="tick" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={popSpring}>
+                          <Check size={14} weight="bold" />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    </span>
+                  </button>
+                  <button className="group -my-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 text-left transition hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-accent-strong active:scale-[0.98] active:bg-accent-soft dark:hover:bg-stone-800 dark:active:bg-accent-soft"
+                    onPointerEnter={event => { if (event.pointerType === 'mouse') prefetch.schedule(trip.id) }}
+                    onPointerLeave={prefetch.cancel} onBlur={prefetch.cancel} onFocus={() => prefetch.schedule(trip.id)}
+                    onPointerDown={() => prefetch.prepare(trip.id)} aria-haspopup="dialog" onClick={() => setPreview(trip)}>
+                    <span className="rounded-lg bg-accent-soft p-2 text-accent-strong"><MapTrifold size={18} weight="duotone" /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="num truncate text-sm font-medium">{tripTitle(trip)}</div>
+                      <div className="num truncate text-xs text-stone-500">
+                        {/* with its places as the title, when it was moves to this line */}
+                        {[tripPlaces(trip) ? tripWhen(trip) : null, movementLabel(trip)].filter(Boolean).join(' · ')}
+                      </div>
                     </div>
-                  </div>
-                  <CaretRight size={16} className="shrink-0 text-stone-400 transition group-hover:translate-x-0.5 group-hover:text-accent-strong" />
-                </button>
-              </div>
-              {picked.length === 0 && (
-                <div className="mt-2 flex flex-wrap gap-2 pl-9">
-                  {assignmentOptions(trip)}
+                    <CaretRight size={16} className="shrink-0 text-stone-400 transition group-hover:translate-x-0.5 group-hover:text-accent-strong" />
+                  </button>
                 </div>
-              )}
-            </Card>
+                {picked.length === 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2 pl-9">
+                    {assignmentOptions(trip)}
+                  </div>
+                )}
+              </Card>
             </SwipeRow>
             </motion.div>
           ))}

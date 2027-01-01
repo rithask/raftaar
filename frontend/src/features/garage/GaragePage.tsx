@@ -1,3 +1,4 @@
+import { useQueuedTrips } from '@/app/TripQueueProvider'
 import { LoadFailure } from '@/ui/feedback'
 import { Bell, CaretRight, GasPump, Gauge, MagnifyingGlass, Plus, Scroll, Tray, Warning } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -16,6 +17,7 @@ import { VehicleLink } from '@/features/vehicle/VehicleLink'
 
 export function GaragePage() {
   const garage = useGarage()
+  const queuedTrips = useQueuedTrips()
   const [adding, setAdding] = useState(false)
   const [fuelFor, setFuelFor] = useState<GarageCard | null>(null)
   const hidden = useHidden()
@@ -27,7 +29,8 @@ export function GaragePage() {
   const active = all.filter((card) => !card.vehicle.archived)
   const retired = all.filter((card) => card.vehicle.archived)
   const vehicles: Vehicle[] = active.map((card) => card.vehicle)
-  const waiting = data.toConfirm + data.tripsToSort
+  const tripsToSort = Math.max(0, data.tripsToSort - queuedTrips.size)
+  const waiting = data.toConfirm + tripsToSort
 
   return (
     <div className="space-y-5">
@@ -45,8 +48,8 @@ export function GaragePage() {
           <Tray size={22} className="shrink-0 text-accent-strong" />
           <span className="flex-1">
             {data.toConfirm > 0 && <><b className="num">{data.toConfirm}</b> to confirm</>}
-            {data.toConfirm > 0 && data.tripsToSort > 0 && ' · '}
-            {data.tripsToSort > 0 && <><b className="num">{data.tripsToSort}</b> trip{data.tripsToSort === 1 ? '' : 's'} to sort</>}
+            {data.toConfirm > 0 && tripsToSort > 0 && ' · '}
+            {tripsToSort > 0 && <><b className="num">{tripsToSort}</b> trip{tripsToSort === 1 ? '' : 's'} to sort</>}
           </span>
           <CaretRight size={18} />
         </Link>
