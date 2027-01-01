@@ -1,3 +1,4 @@
+import { NavigationState, useScrollRestoration } from '@/lib/navigationState'
 import { CaretDoubleLeft, Garage, Gear, MagnifyingGlass, Scroll, SignOut, Tray } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
@@ -32,6 +33,8 @@ export function Layout() {
   const waiting = (garage.data?.tripsToSort ?? 0) + (garage.data?.toConfirm ?? 0)
   const location = useLocation()
   const outlet = useOutlet()
+  const [navigationState] = useState(() => new Map<string, unknown>())
+  useScrollRestoration(location.pathname)
 
   // Going into a vehicle slides in from the right; coming back slides in from the left; switching sections fades up.
   const prev = useRef(location.pathname)
@@ -39,7 +42,6 @@ export function Layout() {
   const dir = depth(location.pathname) - depth(from)
   useEffect(() => {
     prev.current = location.pathname
-    window.scrollTo(0, 0) // a new page starts at the top
   }, [location.pathname])
   const enter = dir > 0 ? { opacity: 0, x: 40 } : dir < 0 ? { opacity: 0, x: -40 } : { opacity: 0, y: 10 }
 
@@ -49,6 +51,7 @@ export function Layout() {
     <div className={cx('min-h-dvh overflow-x-clip pb-28 transition-[padding] duration-300 ease-out sm:pb-10 sm:pl-[92px]', !collapsed && 'lg:pl-[280px]')}>
       <Sidebar garage={garage.data} waiting={waiting} collapsed={collapsed} onToggle={toggle} />
       {/* vehicle pages use the width for a second column; collapsing the sidebar gives the page the room */}
+      <NavigationState.Provider value={navigationState}>
       <main className={cx('mx-auto max-w-4xl px-4 pt-4 sm:px-8 sm:pt-6 2xl:max-w-6xl', collapsed && 'lg:max-w-5xl',
         location.pathname.startsWith('/vehicles/') && 'xl:max-w-6xl')}>
         <OutboxBar />
@@ -64,6 +67,7 @@ export function Layout() {
           </motion.div>
         </AnimatePresence>
       </main>
+      </NavigationState.Provider>
       <BottomBar waiting={waiting} />
     </div>
   )

@@ -1,3 +1,4 @@
+import { useRememberedState } from '@/lib/navigationState'
 import { animate, motion, motionValue, useDragControls, useMotionValue, useReducedMotion, type MotionValue, type PanInfo } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -33,8 +34,8 @@ export interface PagerTab<T extends string> {
  * The pager keeps which tab is showing itself: switching re-renders the strip and the pager, never the pages, whose
  * content is passed in once and reused as it is.
  */
-export function TabPager<T extends string>({ tabs, initial }: { tabs: PagerTab<T>[]; initial?: T }) {
-  const [value, onChange] = useState<T>(initial ?? tabs[0].value)
+export function TabPager<T extends string>({ tabs, initial, memoryKey }: { tabs: PagerTab<T>[]; initial?: T; memoryKey: string }) {
+  const [value, onChange] = useRememberedState<T>(memoryKey, tabs[0].value, initial)
   const viewport = useRef<HTMLDivElement>(null)
   const strip = useRef<HTMLDivElement>(null)
   const panels = useRef<(HTMLDivElement | null)[]>([])

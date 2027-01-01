@@ -20,7 +20,7 @@ export function InboxPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Inbox" />
-      <TabPager tabs={[
+      <TabPager memoryKey="inbox-tab" tabs={[
         { value: 'todo', label: 'To do', content: <ToDo inbox={inbox.data!} vehicles={active} onConfirm={setConfirming} /> },
         { value: 'done', label: 'Done', lazy: true, content: <HandledList vehicles={vehicles.data ?? []} /> },
       ]} />

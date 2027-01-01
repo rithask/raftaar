@@ -1,6 +1,6 @@
+import { useRememberedState } from '@/lib/navigationState'
 import { CloudArrowUp, GasPump, Warning } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
-import { useState } from 'react'
 import { api } from '@/lib/api'
 import { date, dateTime, economyUnit, km, money, money2, monthStart, n1, n2 } from '@/lib/format'
 import { amounts, useOutbox } from '@/lib/outbox'
@@ -26,7 +26,7 @@ export function FuelTab({ vehicleId, summary, fills, fillCount, onOpen }: {
   const older = useOlderFills(vehicleId, fills.length ? monthStart(fills[fills.length - 1].entry.filledAt) : null, fills.length, fillCount)
   const loaded = [...fills, ...(older.data?.pages.flatMap((page) => page.rows) ?? [])]
   const list = loaded.filter((fill) => !hidden(`fuel:${fill.entry.id}`))
-  const [shownMonths, setShownMonths] = useState(MONTHS_AT_A_TIME)
+  const [shownMonths, setShownMonths] = useRememberedState(`fuel-months:${vehicleId}`, MONTHS_AT_A_TIME)
   if (!list.length && !waiting.length) return <EmptyState icon={<GasPump size={40} />} title="No fill-ups yet">Add each fill-up with the odometer reading. Mileage shows after two full tanks.</EmptyState>
   const chart = summary.economyHistory.map((stretch) => ({ when: date(stretch.endAt, false), kmpl: stretch.kmPerUnit }))
   const unit = summary.unit

@@ -111,7 +111,7 @@ export function VehiclePage() {
 
       {/* the tabs' pages side by side: tap a tab or swipe between them */}
       <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-        <TabPager initial={startTab(params.get('tab'))} tabs={[
+        <TabPager memoryKey={`vehicle-tab:${id}`} initial={startTab(params.get('tab'))} tabs={[
           { value: 'fuel', label: 'Fuel', content: <FuelTab vehicleId={id} summary={summary} fills={fuel} fillCount={fuelCount} onOpen={(fill) => setOpen({ kind: 'fuel', row: fill })} /> },
           {
             value: 'upkeep', label: 'Upkeep', dot: worst(due.some((reminderView) => reminderView.status.state === 'OVERDUE'), due.length > 0),

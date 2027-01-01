@@ -1,3 +1,4 @@
+import { useRememberedState } from '@/lib/navigationState'
 import { Bell, GasPump, MagnifyingGlass, Receipt, Scroll, Wrench } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -25,7 +26,7 @@ const KINDS: { kind: SearchHit['kind']; title: string; icon: ReactNode }[] = [
  */
 export function SearchPage() {
   const [params, setParams] = useSearchParams()
-  const [typed, setTyped] = useState(params.get('q') ?? '')
+  const [typed, setTyped] = useRememberedState('search-words', '', params.get('q') ?? undefined)
   const words = useSettled(typed.trim(), PAUSE_MS)
   // into the address when the words change, and only then: rerun as a result's page loads, it would pull you back here
   const shown = params.get('q') ?? ''
