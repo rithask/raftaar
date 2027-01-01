@@ -108,7 +108,7 @@ export function FuelForm({
   const lastRegion = region || undefined
   const quote = useQuery({
     queryKey: ['quote', vid, lastRegion, district],
-    queryFn: () => api<Quote>(`/fuel-prices/quote?${new URLSearchParams({ ...(vid ? { vehicleId: String(vid) } : {}), ...(vehicle ? { fuelType: vehicle.fuelType } : {}), ...(lastRegion ? { region: lastRegion } : {}), ...(district ? { district } : {}) })}`),
+    queryFn: ({ signal }) => api<Quote>(`/fuel-prices/quote?${new URLSearchParams({ ...(vid ? { vehicleId: String(vid) } : {}), ...(vehicle ? { fuelType: vehicle.fuelType } : {}), ...(lastRegion ? { region: lastRegion } : {}), ...(district ? { district } : {}) })}`, { signal }),
     enabled: open && !!vid && !entry,
   })
   useEffect(() => {

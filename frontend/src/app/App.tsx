@@ -20,7 +20,7 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then(
 
 export function App() {
   const queryClient = useQueryClient()
-  const me = useQuery({ queryKey: keys.me, queryFn: () => api<{ username: string | null }>('/auth/me'), retry: false, staleTime: Infinity })
+  const me = useQuery({ queryKey: keys.me, queryFn: ({ signal }) => api<{ username: string | null }>('/auth/me', { signal }), retry: false, staleTime: Infinity })
   useEffect(() => {
     const off = () => queryClient.setQueryData(keys.me, null)
     window.addEventListener('raftaar:unauthorized', off)

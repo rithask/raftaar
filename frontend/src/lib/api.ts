@@ -6,10 +6,10 @@ export class ApiError extends Error {
   }
 }
 
-export type Opts = { method?: string; body?: unknown; form?: FormData }
+export type Opts = { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal }
 
 export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
-  const init: RequestInit = { method: opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET'), credentials: 'same-origin' }
+  const init: RequestInit = { signal: opts.signal, method: opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET'), credentials: 'same-origin' }
   if (init.method === 'DELETE') init.keepalive = true // a delete sent as the page closes (see undo.ts) still goes through
   if (opts.form) init.body = opts.form
   else if (opts.body !== undefined) {
@@ -19,7 +19,8 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
   let res: Response
   try {
     res = await fetch('/api' + path, init)
-  } catch {
+  } catch (error) {
+    if (opts.signal?.aborted) throw error
     throw new ApiError(0, navigator.onLine ? "Can't reach Raftaar. Try again in a moment." : "You're offline.")
   }
   if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('raftaar:unauthorized'))

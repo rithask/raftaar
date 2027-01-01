@@ -18,7 +18,7 @@ type Me = { username: string }
  */
 export function Login() {
   const queryClient = useQueryClient()
-  const optionsQuery = useQuery({ queryKey: ['auth-options'], queryFn: () => api<AuthOptions>('/auth/options'), retry: 1 })
+  const optionsQuery = useQuery({ queryKey: ['auth-options'], queryFn: ({ signal }) => api<AuthOptions>('/auth/options', { signal }), retry: 1 })
   const params = new URLSearchParams(window.location.search)
   const linking = params.has('link')
   const loginError = params.get('login_error')
@@ -177,7 +177,7 @@ interface PendingLink {
 
 /** First sign-in with the provider: ask before linking that account. Your password confirms it's really you. */
 function LinkPrompt({ onDone }: { onDone: (me: Me) => void }) {
-  const pending = useQuery({ queryKey: ['pending-link'], queryFn: () => api<PendingLink>('/auth/link'), retry: false })
+  const pending = useQuery({ queryKey: ['pending-link'], queryFn: ({ signal }) => api<PendingLink>('/auth/link', { signal }), retry: false })
   const [password, setPassword] = useState('')
   const link = useSubmit(() => api<Me>('/auth/link', { body: { password } }), onDone)
   const leave = () => window.location.assign('/')

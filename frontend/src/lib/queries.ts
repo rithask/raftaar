@@ -55,27 +55,27 @@ export const refresh = {
   imported: [keys.imports, keys.vehicles, keys.garage, keys.vehiclePages, keys.documents, keys.odometerHistories, keys.inbox, keys.searches],
 } satisfies Record<string, readonly QueryKey[]>
 
-export const garageQuery = queryOptions({ queryKey: keys.garage, queryFn: () => api<Garage>('/garage') })
+export const garageQuery = queryOptions({ queryKey: keys.garage, queryFn: ({ signal }) => api<Garage>('/garage', { signal }) })
 export const vehiclePageQuery = (vehicleId: number) =>
-  queryOptions({ queryKey: keys.vehiclePage(vehicleId), queryFn: () => api<VehiclePageData>(`/vehicles/${vehicleId}/page`) })
+  queryOptions({ queryKey: keys.vehiclePage(vehicleId), queryFn: ({ signal }) => api<VehiclePageData>(`/vehicles/${vehicleId}/page`, { signal }) })
 
 export const useGarage = () => useQuery(garageQuery)
-export const useVehicles = () => useQuery({ queryKey: keys.vehicles, queryFn: () => api<Vehicle[]>('/vehicles') })
+export const useVehicles = () => useQuery({ queryKey: keys.vehicles, queryFn: ({ signal }) => api<Vehicle[]>('/vehicles', { signal }) })
 export const useVehiclePage = (vehicleId: number) => useQuery(vehiclePageQuery(vehicleId))
 export const useOdometerHistory = (vehicleId: number) =>
-  useQuery({ queryKey: keys.odometerHistory(vehicleId), queryFn: () => api<OdometerReading[]>(`/vehicles/${vehicleId}/odometer`) })
-export const useDocuments = () => useQuery({ queryKey: keys.documents, queryFn: () => api<DocView[]>('/documents') })
-export const useInbox = () => useQuery({ queryKey: keys.inbox, queryFn: () => api<Inbox>('/inbox') })
+  useQuery({ queryKey: keys.odometerHistory(vehicleId), queryFn: ({ signal }) => api<OdometerReading[]>(`/vehicles/${vehicleId}/odometer`, { signal }) })
+export const useDocuments = () => useQuery({ queryKey: keys.documents, queryFn: ({ signal }) => api<DocView[]>('/documents', { signal }) })
+export const useInbox = () => useQuery({ queryKey: keys.inbox, queryFn: ({ signal }) => api<Inbox>('/inbox', { signal }) })
 /** Records matching {@code words} (2 letters or more), keeping the last results on screen while the next arrive. */
 export const useSearch = (words: string) =>
   useQuery({
     queryKey: keys.search(words),
-    queryFn: () => api<SearchHit[]>(`/search?q=${encodeURIComponent(words)}`),
+    queryFn: ({ signal }) => api<SearchHit[]>(`/search?q=${encodeURIComponent(words)}`, { signal }),
     enabled: words.length >= 2,
     placeholderData: (previous) => previous,
   })
-export const usePush = () => useQuery({ queryKey: keys.push, queryFn: () => api<{ publicKey: string; devices: PushDevice[] }>('/push') })
-export const useImports = () => useQuery({ queryKey: keys.imports, queryFn: () => api<ImportBatch[]>('/imports') })
+export const usePush = () => useQuery({ queryKey: keys.push, queryFn: ({ signal }) => api<{ publicKey: string; devices: PushDevice[] }>('/push', { signal }) })
+export const useImports = () => useQuery({ queryKey: keys.imports, queryFn: ({ signal }) => api<ImportBatch[]>('/imports', { signal }) })
 /**
  * A vehicle's fill-ups older than the ones its page brings, six months at a time, fetched only once asked for
  * ({@code start}, from the Fuel tab's Show earlier months). {@code before}: the start of the oldest month the page
@@ -85,7 +85,7 @@ export function useOlderFills(vehicleId: number, before: string | null, loaded: 
   const months = 6
   return useInfiniteQuery({
     queryKey: keys.olderFills(vehicleId),
-    queryFn: ({ pageParam }) => api<FuelRow[]>(`/vehicles/${vehicleId}/fuel?before=${encodeURIComponent(pageParam!)}&months=${months}`)
+    queryFn: ({ pageParam, signal }) => api<FuelRow[]>(`/vehicles/${vehicleId}/fuel?before=${encodeURIComponent(pageParam!)}&months=${months}`, { signal })
       .then((rows) => ({ rows, before: pageParam! })),
     initialPageParam: before,
     getNextPageParam: (last, pages) => {
@@ -103,17 +103,17 @@ const shiftMonths = (iso: string, months: number) => { const at = new Date(iso);
 export const useHandled = () =>
   useInfiniteQuery({
     queryKey: keys.handled,
-    queryFn: ({ pageParam }) => api<HandledPage>(`/inbox/handled${pageParam ? `?before=${encodeURIComponent(pageParam)}` : ''}`),
+    queryFn: ({ pageParam, signal }) => api<HandledPage>(`/inbox/handled${pageParam ? `?before=${encodeURIComponent(pageParam)}` : ''}`, { signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next,
   })
 /** {@code live}: checked every 10 seconds, for the screen that shows a sync running. */
 export const useIntegrations = (live = false) =>
-  useQuery({ queryKey: keys.integrations, queryFn: () => api<Integration[]>('/integrations'), refetchInterval: live ? 10_000 : false })
-export const useChannels = () => useQuery({ queryKey: keys.channels, queryFn: () => api<ChannelList>('/notifications/channels') })
-export const useFuelPrices = () => useQuery({ queryKey: keys.fuelPrices, queryFn: () => api<FuelPrice[]>('/fuel-prices') })
-export const useAccount = () => useQuery({ queryKey: keys.account, queryFn: () => api<AccountView>('/account') })
-export const useHealth = () => useQuery({ queryKey: keys.health, queryFn: () => api<{ version: string }>('/health'), staleTime: Infinity })
+  useQuery({ queryKey: keys.integrations, queryFn: ({ signal }) => api<Integration[]>('/integrations', { signal }), refetchInterval: live ? 10_000 : false })
+export const useChannels = () => useQuery({ queryKey: keys.channels, queryFn: ({ signal }) => api<ChannelList>('/notifications/channels', { signal }) })
+export const useFuelPrices = () => useQuery({ queryKey: keys.fuelPrices, queryFn: ({ signal }) => api<FuelPrice[]>('/fuel-prices', { signal }) })
+export const useAccount = () => useQuery({ queryKey: keys.account, queryFn: ({ signal }) => api<AccountView>('/account', { signal }) })
+export const useHealth = () => useQuery({ queryKey: keys.health, queryFn: ({ signal }) => api<{ version: string }>('/health', { signal }), staleTime: Infinity })
 
 /**
  * Starts loading a vehicle's page as soon as a finger or pointer lands on a link to it, so it's usually there by the

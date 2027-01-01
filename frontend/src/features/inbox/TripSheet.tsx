@@ -35,8 +35,8 @@ function position(longitude: number | null, latitude: number | null): Position |
   return [longitude, latitude]
 }
 
-async function loadPoints(tripId: number) {
-  const samples = await api<{ lat: number; lng: number }[]>(`/trips/${tripId}/points`)
+async function loadPoints(tripId: number, signal: AbortSignal) {
+  const samples = await api<{ lat: number; lng: number }[]>(`/trips/${tripId}/points`, { signal })
   return samples.map(sample => position(sample.lng, sample.lat)).filter(point => point !== null)
 }
 
@@ -56,7 +56,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
 
   const points = useQuery({
     queryKey: ['tripPoints', trip.id],
-    queryFn: () => loadPoints(trip.id),
+    queryFn: ({ signal }) => loadPoints(trip.id, signal),
     retry: false,
     staleTime: 5 * 60_000,
     gcTime: 5 * 60_000,
