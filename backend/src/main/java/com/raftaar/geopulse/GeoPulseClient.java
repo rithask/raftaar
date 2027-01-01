@@ -8,7 +8,6 @@ import org.springframework.web.client.RestClient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import com.raftaar.inbox.Trip;
 
 /** GeoPulse's REST API with an API token (the "read" scope is enough). */
 @Component
@@ -40,7 +39,12 @@ public class GeoPulseClient {
     public record Coordinates(double lat, double lng) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Point(Instant timestamp, Coordinates coordinates, Double accuracy, Double velocity) {}
+    public record Point(Instant timestamp, Coordinates coordinates, Double accuracy, Double velocity) {
+        public boolean hasUsableCoordinates() {
+            return coordinates != null && (accuracy == null || accuracy <= 50)
+                    && Math.abs(coordinates.lat()) <= 90 && Math.abs(coordinates.lng()) <= 180;
+        }
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record PointPage(List<Point> items, int page, int totalPages) {}

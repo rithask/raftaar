@@ -174,7 +174,7 @@ public class GeoPulseSync extends SyncJob {
     private int stopsInTrip(Trip trip) {
         try {
             var points = client.points(trip.startedAt, trip.endedAt, 5000).stream()
-                    .filter(point -> point.coordinates() != null && (point.accuracy() == null || point.accuracy() <= 50))
+                    .filter(GeoPulseClient.Point::hasUsableCoordinates)
                     .map(point -> new Dwells.Point(point.timestamp(), point.coordinates().lat(), point.coordinates().lng())).toList();
             int found = 0;
             for (var dwell : Dwells.find(points, 40, 60, MAX_STAY_SECONDS)) {
@@ -192,7 +192,7 @@ public class GeoPulseSync extends SyncJob {
         if (!client.configured()) return;
         try {
             var points = client.points(paidAt.minus(Duration.ofMinutes(45)), paidAt.plus(Duration.ofMinutes(15)), 3000).stream()
-                    .filter(point -> point.coordinates() != null && (point.accuracy() == null || point.accuracy() <= 50))
+                    .filter(GeoPulseClient.Point::hasUsableCoordinates)
                     .map(point -> new Dwells.Point(point.timestamp(), point.coordinates().lat(), point.coordinates().lng())).toList();
             for (var dwell : Dwells.find(points, 40, 30, MAX_STAY_SECONDS).reversed()) {
                 var pump = places.nearestStation(dwell.lat(), dwell.lon(), 80);
