@@ -1,3 +1,4 @@
+import { temporaryIdentifier } from '@/lib/recordPreview'
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { expenseLabel, num, today, toLocalDate } from '@/lib/format'
@@ -28,6 +29,11 @@ export function ExpenseForm({ open, onClose, vehicles, vehicleId, expense, sugge
     if (expense) return api(`/expenses/${expense.id}`, { method: 'PUT', body: body() })
     return api(`/vehicles/${form.vehicleId}/expenses`, { body: body() })
   }, {
+    previewRecord: () => {
+      const values = body()
+      if (values.amount == null || !values.vehicleId) return
+      return { kind: 'expense', expense: { ...expense, ...values, id: expense?.id ?? temporaryIdentifier(), amount: values.amount } }
+    },
     refresh: refresh.vehicleRecords, onDone: onClose, done: suggestion ? 'Expense added' : 'Expense saved',
     // added from the Inbox: Undo deletes the expense and puts the suggestion back
     undo: suggestion ? (added) => inboxRequests.undoAdd(suggestion.id, added.id) : undefined,
