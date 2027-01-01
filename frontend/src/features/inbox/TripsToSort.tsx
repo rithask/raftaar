@@ -7,7 +7,7 @@ import { type Trip, type Vehicle } from '@/lib/types'
 import { useSave } from '@/lib/useSave'
 import { vehicleNames } from '@/lib/vehicles'
 import { KindIcon } from '@/features/vehicle/VehicleArt'
-import { Button, Card, Chip, popSpring, Section, softSpring } from '@/ui'
+import { Button, Card, Chip, SwipeRow, popSpring, Section, softSpring } from '@/ui'
 import { loadTripMap, TripSheet } from './TripSheet'
 import { byDay } from './byDay'
 import { cardMotion } from './cardMotion'
@@ -49,6 +49,13 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
     assign.mutate({ ids: tripIds, vehicleId })
   }
 
+  function rightSwipeFor(trip: Trip) {
+    const vehicle = vehicles.find(candidate => candidate.id === trip.suggestedVehicleId)
+      ?? (vehicles.length === 1 ? vehicles[0] : undefined)
+    if (!vehicle) return { label: 'Choose vehicle', perform: () => setPreview(trip) }
+    return { label: vehicle.name, perform: () => assignTrips([trip.id], vehicle.id) }
+  }
+
   function assignmentOptions(trip: Trip) {
     const assignTrip = (vehicleId: number | null) => assignTrips([trip.id], vehicleId)
     return (
@@ -84,6 +91,9 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
         </motion.div>
       )}
       </AnimatePresence>
+      {!picked.length && trips.length > 0 && (
+        <p className="text-xs text-stone-500">Swipe right to assign or choose a vehicle. Swipe left for “Not mine”.</p>
+      )}
       {days.map(([day, list]) => (
         <div key={day} className="space-y-2">
           <div className="flex items-center justify-between text-xs text-stone-500">
@@ -93,6 +103,8 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
           <AnimatePresence initial={false} mode="popLayout">
           {list.map((trip) => (
             <motion.div key={trip.id} {...cardMotion}>
+            <SwipeRow enabled={!picked.length} action="Not mine" onSwipe={() => assignTrips([trip.id], null)}
+              rightSwipe={rightSwipeFor(trip)}>
             <Card padded raised className={`!p-3 transition-shadow ${picked.includes(trip.id) ? 'ring-2 !ring-accent' : ''}`}>
               <div className="flex items-center gap-3">
                 <button onClick={() => toggle(trip.id)} aria-pressed={picked.includes(trip.id)} className={`-m-2 flex size-10 shrink-0 items-center justify-center rounded-lg transition active:scale-90 active:bg-stone-100 dark:active:bg-stone-800`} aria-label="Select trip">
@@ -125,6 +137,7 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
                 </div>
               )}
             </Card>
+            </SwipeRow>
             </motion.div>
           ))}
           </AnimatePresence>
