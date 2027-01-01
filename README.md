@@ -124,9 +124,13 @@ can set one in Settings, and `FUEL_PRICE_URL` can point at a source you trust.
 ## Tests
 
 ```sh
-cd backend && ./mvnw test
-cd frontend && npm run build   # type-check and build
+(cd backend && ./mvnw test)
+(cd frontend && npm run test:performance)
 ```
+
+The frontend check builds the production app and measures compressed JavaScript. The startup budget
+includes module preloads. Maps and charts have separate budgets and must load on demand.
+Run the same checks locally before changing chunk boundaries or updating dependencies.
 
 ## Releases
 
