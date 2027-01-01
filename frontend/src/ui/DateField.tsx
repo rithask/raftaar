@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/ui/motion'
 import { CalendarBlank, CaretLeft, CaretRight, Clock } from '@phosphor-icons/react'
 import { useAnimate } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -372,7 +373,7 @@ function Calendar({ selected, alignRight, autoFocus, onPick, onClose, presets, o
   }, [selected?.y, selected?.m, selected?.d]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    panel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    panel.current?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
     if (autoFocus) grid.current?.focus()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

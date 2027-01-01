@@ -27,7 +27,7 @@ export const exitSoft: Transition = { duration: 0.18 }
 export const easeOut = [0.4, 0, 1, 1] as const
 
 /** Lists that fade in one row after another: {@code variants={listParent}} on the list, {@code listItem} on each row. */
-export const listParent: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.035, delayChildren: 0.02 } } }
+export const listParent: Variants = { hidden: {}, show: { transition: { staggerChildren: prefersReducedMotion() ? 0 : 0.025 } } }
 export const listItem: Variants = {
   hidden: { opacity: 0, y: 8 },
   show: { opacity: 1, y: 0, transition: softSpring },
@@ -38,3 +38,7 @@ export const press = 'transition-[transform,background-color,box-shadow,color] d
 
 /** A tappable row: highlights while pressed. */
 export const rowPress = 'transition-[background-color,transform] duration-200 hover:bg-stone-50 active:scale-[0.99] active:bg-stone-100 active:duration-75 dark:hover:bg-stone-800/50 dark:active:bg-stone-800'
+
+export function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/ui/motion'
 import { ClockCounterClockwise, FileArrowUp, Trash, Warning } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRef, useState } from 'react'
@@ -153,7 +154,7 @@ function PastImports() {
 }
 
 /** Scrolls an element into view as it appears (a ref callback, defined once so it isn't run again on each render). */
-const intoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+const intoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
 
 const withFile = (file: File) => {
   const form = new FormData()

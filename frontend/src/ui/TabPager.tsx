@@ -1,4 +1,4 @@
-import { animate, motion, motionValue, useDragControls, useMotionValue, type MotionValue, type PanInfo } from 'motion/react'
+import { animate, motion, motionValue, useDragControls, useMotionValue, useReducedMotion, type MotionValue, type PanInfo } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Tabs } from './Tabs'
@@ -41,6 +41,7 @@ export function TabPager<T extends string>({ tabs, initial }: { tabs: PagerTab<T
   const width = useMeasure(viewport, elementWidth)
   const stripHeight = useMeasure(strip, elementHeight)
   const x = useMotionValue(0)
+  const reducedMotion = useReducedMotion()
   const dragControls = useDragControls()
   const height = useMotionValue<number | 'auto'>('auto')
   const offsets = useOffsets(tabs.length)
@@ -91,7 +92,7 @@ export function TabPager<T extends string>({ tabs, initial }: { tabs: PagerTab<T
     slide.current?.stop()
     sliding.current = true
     slide.current = animate(x, -page * width, {
-      ...SETTLE,
+      ...(reducedMotion ? { duration: 0 } : SETTLE),
       onComplete: () => {
         sliding.current = false
         const shift = offsets[page].get()
@@ -102,7 +103,7 @@ export function TabPager<T extends string>({ tabs, initial }: { tabs: PagerTab<T
         height.set(boxHeightFor(page))
       },
     })
-  }, [boxHeightFor, height, offsets, width, x])
+  }, [boxHeightFor, height, offsets, reducedMotion, width, x])
 
   // a tab tapped in the strip
   useEffect(() => {

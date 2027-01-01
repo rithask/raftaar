@@ -93,7 +93,10 @@ input, select, textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :is(button, a, [role="switch"]):active { scale: none !important; }
   *, *::before, *::after {
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
