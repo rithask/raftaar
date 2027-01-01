@@ -15,6 +15,21 @@ public interface TripRepo extends EntityRepo<Trip> {
     @Query("update Trip trip set trip.vehicleId = :vehicleId, trip.status = :status where trip.id in :tripIds")
     int updateAssignment(Collection<Long> tripIds, Long vehicleId, Trip.Status status);
 
+    @Query("select count(trip) as tripCount, sum(trip.distanceM) as distanceMeters, max(trip.startedAt) as latestStart from Trip trip where trip.vehicleId = :vehicleId")
+    VehicleTripHistory.Totals totalsForVehicle(Long vehicleId);
+
+    @Query("select max(trip.startedAt) from Trip trip where trip.vehicleId = :vehicleId and trip.startedAt < :before")
+    Optional<Instant> latestStartBefore(Long vehicleId, Instant before);
+
+    @Query("""
+            select trip from Trip trip where trip.vehicleId = :vehicleId
+            and trip.startedAt >= :start and trip.startedAt < :before
+            order by trip.startedAt desc, trip.id desc
+            """)
+    List<Trip> inWindow(Long vehicleId, Instant start, Instant before);
+
+    boolean existsByVehicleIdAndStartedAtBefore(Long vehicleId, Instant before);
+
     Optional<Trip> findByGeopulseId(Long id);
     List<Trip> findByStatusOrderByStartedAtDesc(Trip.Status status);
     List<Trip> findByVehicleIdOrderByStartedAtDesc(Long vehicleId);

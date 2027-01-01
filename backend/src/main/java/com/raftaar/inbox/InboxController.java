@@ -16,8 +16,10 @@ public class InboxController {
     private final Inbox inbox;
     private final Trips trips;
     private final Suggestions suggestions;
+    private final VehicleTripHistory vehicleTripHistory;
 
-    public InboxController(Inbox inbox, Trips trips, Suggestions suggestions) {
+    public InboxController(Inbox inbox, Trips trips, Suggestions suggestions, VehicleTripHistory vehicleTripHistory) {
+        this.vehicleTripHistory = vehicleTripHistory;
         this.inbox = inbox;
         this.trips = trips;
         this.suggestions = suggestions;
@@ -67,6 +69,11 @@ public class InboxController {
     @PostMapping("/trips/{id}/unassign")
     public Trip unassign(@PathVariable Long id) {
         return trips.unassign(id);
+    }
+
+    @GetMapping("/vehicles/{vehicleId}/trip-history")
+    public VehicleTripHistory.Month tripHistory(@PathVariable Long vehicleId, @RequestParam(required = false) Instant before) {
+        return vehicleTripHistory.load(vehicleId, before);
     }
 
     @GetMapping("/vehicles/{vehicleId}/trips")
