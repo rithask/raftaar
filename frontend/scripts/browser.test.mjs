@@ -207,3 +207,144 @@ test('right swipe assigns the suggested vehicle and Undo restores the trip', asy
     await page.request.post(origin + '/api/trips/unassign', { data: assignment })
   }
 })
+
+const button = name => page.getByRole('button', { name, exact: true })
+const dialogButton = name => page.getByRole('dialog').getByRole('button', { name, exact: true })
+
+test('classify a trip, expand its map and use time-based playback', async () => {
+  page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  await signIn()
+  await page.route('**/api/trips/*/points', route => route.fulfill({ json: [
+    { lat: 11.27, lng: 75.79, timestamp: '2026-12-01T01:00:00Z' },
+    { lat: 11.28, lng: 75.81, timestamp: '2026-12-01T01:01:00Z' },
+    { lat: 11.29, lng: 75.82, timestamp: '2026-12-01T01:10:00Z' },
+  ] }))
+  await page.goto(origin + '/inbox')
+  await tripButtons().first().click()
+  await button('Full screen map').click()
+  await button('Playback speed').click()
+  assert.equal(await button('Playback speed').innerText(), '2×')
+  await button('Follow').click()
+  await page.getByRole('slider', { name: 'Route progress by time' }).press('End')
+  await button('Exit full screen').click()
+  await button('Commute').click()
+  const saved = page.waitForResponse(response => response.url().endsWith('/category'))
+  await dialogButton('Save').click()
+  const response = await saved
+  assert.ok(response.ok())
+  await button('Close trip').click()
+  await page.getByText(/· Commute/).first().waitFor()
+  await page.request.put(response.url(), { data: { name: '' } })
+})
+
+for (const [kind, form, fields] of [
+  ['expenses', 'Add expense', [['What', 'Test parking'], ['Amount (₹)', '200']]],
+  ['services', 'Log service', [['What was done', 'Test inspection'], ['Cost (₹)', '1000']]],
+  ['odometer', 'Update odometer', [[/Reading \(km\)/, '32100']]],
+]) {
+  test(`queued record survives reload and replays once for ${kind}`, async () => {
+    page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await signIn()
+    await button('Quick add').click()
+    await dialogButton(form).click()
+    const dialog = page.getByRole('dialog')
+    for (const [label, value] of fields) await dialog.getByLabel(label).fill(value)
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+    const context = page.context()
+    const list = origin + '/api/vehicles/1/' + kind + (kind === 'odometer' ? '/manual' : '')
+    const entries = async () => (await (await page.request.get(list)).json()).map(item => item.record ?? item)
+    const previous = await entries()
+    try {
+      await context.setOffline(true)
+      await dialogButton('Save').click()
+      await page.getByText('Saved on this device').waitFor()
+      await page.reload()
+      await page.getByText('Saved on this device').waitFor()
+    } finally {
+      await context.setOffline(false)
+    }
+    await page.getByText(/Saved on this device|Syncing records/).waitFor({ state: 'hidden' })
+    const added = (await entries()).filter(item => !previous.some(original => original.id === item.id))
+    assert.equal(added.length, 1)
+    const removed = await page.request.delete(origin + '/api/' + kind + '/' + added[0].id)
+    assert.ok(removed.ok())
+  })
+}
+
+test('timeline merges and separates short stops and renders recent route density', async () => {
+  page = await browser.newPage({ viewport: { width: 420, height: 850 }, serviceWorkers: 'block' })
+  await signIn()
+  await page.route('**/api/trips/*/points', route => route.fulfill({ json: [
+    { lat: 11.27, lng: 75.79 }, { lat: 11.28, lng: 75.81 },
+  ] }))
+  await page.getByRole('heading', { name: 'Test Car' }).click()
+  await page.getByRole('tab', { name: 'Trips' }).click()
+  await button('Show earlier month').click()
+  await button('Show route heatmap').click()
+  await page.getByText(/8 of 8 recent trips/).waitFor()
+  await page.locator('canvas.maplibregl-canvas').first().waitFor()
+  await button('Hide route heatmap').click()
+  const history = page.locator('main button[aria-haspopup=dialog]')
+  await history.nth(1).click()
+  await button('Merge with previous trip').click()
+  await page.getByRole('button', { name: /Merged/ }).first().click()
+  await button('Separate trips').click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await page.getByRole('button', { name: /Merged/ }).count(), 0)
+})
+
+test('forecast and spending controls use the vehicle history', async () => {
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn()
+  await page.getByRole('heading', { name: 'Test Car' }).click()
+  await page.getByText(/Next fill around/).waitFor()
+  await page.getByRole('tab', { name: /Upkeep/ }).click()
+  await page.getByText('At your current driving pace').waitFor()
+  await page.getByRole('tab', { name: /Spend/ }).click()
+  await page.getByLabel('Spending range').selectOption('3')
+  const slider = page.getByLabel('Explore monthly costs')
+  await slider.press('Home')
+  assert.equal(await slider.inputValue(), '0')
+  await slider.press('End')
+  assert.equal(await slider.inputValue(), '2')
+})
+
+test('performance panel records a delayed request without query parameters', async () => {
+  page = await browser.newPage({ serviceWorkers: 'block' })
+  await signIn()
+  await page.route('**/api/inbox', async route => {
+    await new Promise(resolve => setTimeout(resolve, 950))
+    await route.continue()
+  })
+  await page.getByRole('link', { name: /Inbox/ }).first().click()
+  await tripButtons().first().waitFor()
+  await page.getByRole('link', { name: 'Settings' }).first().click()
+  await page.getByRole('link', { name: /Performance/ }).click()
+  await page.getByText('API · inbox').first().waitFor()
+  await button('Clear').click()
+  await page.getByText('No slow events recorded.').waitFor()
+})
+
+test('pull gesture refreshes the active garage', async () => {
+  page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } })
+  await signIn()
+  const refreshed = page.waitForResponse(response => response.url().endsWith('/api/garage'))
+  const touch = await page.context().newCDPSession(page)
+  for (const [type, vertical] of [['touchStart', 45], ['touchMove', 100], ['touchMove', 210], ['touchEnd', 0]]) {
+    await touch.send('Input.dispatchTouchEvent', {
+      type, touchPoints: vertical ? [{ x: 50, y: vertical }] : [],
+    })
+  }
+  assert.ok((await refreshed).ok())
+})
+
+test('a repeated submission produces one expense even with concurrent delivery', async () => {
+  const path = origin + '/api/vehicles/1/records/expenses/' + crypto.randomUUID()
+  const data = { title: 'Duplicate delivery ' + Date.now(), amount: 220, category: 'PARKING', spentOn: '2026-12-01' }
+  const responses = await Promise.all([page.request.post(path, { data }), page.request.post(path, { data })])
+  assert.ok(responses.every(response => response.ok()))
+  const expenses = await (await page.request.get(origin + '/api/vehicles/1/expenses')).json()
+  const matches = expenses.filter(expense => expense.title === data.title)
+  assert.equal(matches.length, 1)
+  assert.ok((await page.request.delete(origin + '/api/expenses/' + matches[0].id)).ok())
+})
