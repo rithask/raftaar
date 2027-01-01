@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:performance": "npm run build && node --test scripts/performance.test.mjs",
     "build": "tsc -b && vite build && node scripts/compress.mjs",
     "preview": "vite preview"
   },
