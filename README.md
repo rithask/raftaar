@@ -163,6 +163,66 @@ The browser stores the URL, including any key, across sign-outs on this device. 
 a private token. The provider receives your IP and requests for the areas you view.
 Raftaar draws the GPS track locally in the browser.
 
+### Offline regions and playback
+
+In **Settings → Maps**, choose **Offline · Raster PMTiles**, pick a PMTiles v3 file
+containing 256 px PNG, JPEG or WebP tiles, enter the required provider credit and
+save. Use a region licensed for offline use. Raftaar does not bulk-download tiles.
+The archive replaces the previous region in this browser's private file system.
+Use a browser with writable origin-private storage on HTTPS or localhost. Open a
+trip online first to cache the app and route data. Check coverage before travelling.
+Switch providers to go back online. **Remove offline map** deletes the stored archive.
+
+Expand a trip map to follow the route and scrub its profile. Speed is estimated
+from distances between GPS samples with increasing timestamps. Elevation appears
+only for a complete set of altitude readings. GPS noise can cause speed spikes.
+
+## Reports and personalization
+
+Select **Reports**, a vehicle, a year and optionally a month. Select a highlighted
+calendar day to see that day's activities. Times use the server's time zone.
+Station rankings use simple averages of recorded unit prices for stations with
+at least two visits in the selected period. Maintenance intervals compare consecutive
+services within that period. The 12-month estimate annualizes recorded spending,
+including one-off expenses and months with no entries.
+
+Use **Garage → Customize** to drag widgets or reorder with arrows. Press Ctrl+K
+or Command+K to find pages, vehicles and add actions. Choose a theme and accent in
+**Settings → Appearance**. Layout and appearance are device preferences.
+
+## Automation and sync
+
+- **Settings → Automation** can assign newly imported journeys when at least
+  five matching decisions agree on one active vehicle. It compares endpoint
+  areas in either direction and movement type within the latest 500 eligible trips.
+  New automatic decisions are excluded from training. Earlier imports lack this
+  distinction. **Inbox → Done → Restore** returns an assignment for review.
+  The separate `GEOPULSE_AUTO_ASSIGN` environment switch still applies.
+- Schedule fixed monthly, quarterly or yearly expenses. Due dates clamp to short
+  months and return to the original day when possible. The hourly job skips
+  matching vehicle, date, title and amount combinations. Stopping keeps prior entries.
+  Manual duplicate warnings use the vehicle records available to the browser.
+- Review nearby payment and pump matches in Inbox. Close competing candidates
+  stay separate. Open a suggested short stop in the vehicle trip timeline to
+  merge adjacent legs. You can separate the legs later.
+- Open **Settings → Connections → Sync history** for the last 30 runs and
+  retry failed integrations. Up to 200 runs are retained.
+
+## Verified database backups
+
+With Docker Compose, run
+`docker compose -f compose.yaml -f compose.backup.yaml up -d`.
+The optional backup service runs immediately, then daily after success or hourly
+after failure. It writes a private PostgreSQL dump under `data/backups`, restores
+it to a temporary database, queries vehicle, trip and fuel counts, and removes
+the temporary database. Only verified dumps receive the `.dump` suffix.
+
+For a local PostgreSQL server run
+`PGDATABASE=raftaar BACKUP_DIRECTORY=./data/backups sh scripts/verified-backup.sh`.
+Use matching PostgreSQL client tools and a role able to create temporary databases.
+Arrange retention, encrypted off-site copies and separate backups of uploaded files
+and configuration. The script keeps old dumps and never replaces the live database.
+
 ## Fuel prices
 
 There's no free official API for Indian fuel prices. Raftaar learns the price per state from your fill-ups, you

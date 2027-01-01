@@ -7,6 +7,10 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ### Added
 
+- Reports with monthly and yearly totals, a calendar, fuel and service trends, driving patterns and spending projections.
+- Opt-in route assignment, recurring expenses, duplicate warnings, sync history and verified database backups.
+- Offline raster PMTiles, fullscreen speed and elevation profiles, dashboard dragging, theme choices and keyboard commands.
+
 - Vehicle trip timeline with category filters, reversible short-stop merges and route heatmaps.
 - Recurring-route suggestions, full-screen maps, adjustable playback speed and camera following.
 - Customizable dashboard, vehicle comparison, quick add and pull-to-refresh.
