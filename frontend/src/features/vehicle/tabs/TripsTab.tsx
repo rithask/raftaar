@@ -95,6 +95,11 @@ function TimelineRow({ journey, open, remove, removing }: TimelineRowProperties)
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{places ?? dateTime(journey.startedAt)}</div>
           <RowMeta>{details}</RowMeta>
+          {journey.mergeCandidate && (
+            <span className="text-xs font-medium text-accent-strong">
+              Review merge · {Math.round((Date.parse(journey.startedAt) - Date.parse(journey.mergeCandidate.endedAt)) / 60_000)} min between trips
+            </span>
+          )}
         </div>
       </button>
       {!journey.previousLegId && (
