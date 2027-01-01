@@ -1,3 +1,4 @@
+import { HistoryList } from '@/ui/HistoryList'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { Path } from '@phosphor-icons/react'
 import { useTripHistory } from '../useTripHistory'
@@ -5,7 +6,7 @@ import { dateTime, km } from '@/lib/format'
 import { tripPlaces } from '@/lib/trips'
 import { type Trip } from '@/lib/types'
 import { useSave } from '@/lib/useSave'
-import { Button, EmptyState, ErrorText, IconBadge, List, ListSkeleton, RowMeta, Section } from '@/ui'
+import { Button, EmptyState, ErrorText, IconBadge, ListSkeleton, RowMeta, Section } from '@/ui'
 import { refresh } from '@/lib/queries'
 import { inboxRequests } from '@/features/inbox/inboxRequests'
 
@@ -27,8 +28,7 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
   const totalKilometres = ((totals.distanceMeters ?? 0) - removedMeters) / 1000
   return (
     <Section title="Trips" meta={`${totals.tripCount - removing.length} · ≈ ${km(totalKilometres)}`}>
-      <List>
-        {trips.map((trip) => (
+      <HistoryList items={trips} renderRow={trip => (
           <div key={trip.id} className="flex items-center gap-3 px-4 py-3">
             <IconBadge tone="emerald"><Path size={18} /></IconBadge>
             <div className="min-w-0 flex-1">
@@ -41,8 +41,7 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
             </div>
             <Button variant="ghost" className="shrink-0 !px-2.5 !py-1 text-xs" busy={unassign.isPending && unassign.variables.id === trip.id} onClick={() => unassign.mutate(trip)}>Remove</Button>
           </div>
-        ))}
-      </List>
+      )} />
       <ErrorText error={unassign.error ?? history.error} />
       {history.hasNextPage && (
         <Button busy={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>Show earlier month</Button>
