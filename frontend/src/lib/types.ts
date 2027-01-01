@@ -243,6 +243,10 @@ export interface Garage {
 export interface Trip {
   id: number
   geopulseId: number | null
+  startLat: number | null
+  startLon: number | null
+  endLat: number | null
+  endLon: number | null
   startedAt: string
   endedAt: string
   distanceM: number

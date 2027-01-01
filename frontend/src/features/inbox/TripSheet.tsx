@@ -1,0 +1,123 @@
+import type { Position } from './TripMap'
+import { useQuery } from '@tanstack/react-query'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { api } from '@/lib/api'
+import { dateTime, n2 } from '@/lib/format'
+import { TripDialog } from './TripDialog'
+import type { Trip } from '@/lib/types'
+import { Spinner, cx } from '@/ui'
+import { X, Path, DotsThreeOutline } from '@phosphor-icons/react'
+import { readPointVisibility, savePointVisibility } from '@/lib/mapSettings'
+import { ErrorBoundary } from '@/ui/ErrorBoundary'
+
+export const loadTripMap = () => import('./TripMap')
+const TripMap = lazy(loadTripMap)
+
+function TripStop({ label, place, coordinates, timestamp }: {
+  label: 'Start' | 'End'
+  place: string | null
+  coordinates: Position | null
+  timestamp: string
+}) {
+  const location = coordinates && `${coordinates[1].toFixed(5)}, ${coordinates[0].toFixed(5)}`
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className={cx('size-2.5 shrink-0 rounded-full ring-4', label === 'Start' ? 'bg-emerald-500 ring-emerald-500/10' : 'bg-rose-500 ring-rose-500/10')} />
+      <span className="sr-only">{label}</span>
+      <span className="min-w-0 flex-1 break-words font-medium" title={location ?? undefined}>{place || location || label}</span>
+      <span className="num text-xs text-stone-500">{dateTime(timestamp)}</span>
+    </div>
+  )
+}
+
+function position(longitude: number | null, latitude: number | null): Position | null {
+  if (longitude === null || latitude === null || !(Math.abs(longitude) <= 180 && Math.abs(latitude) <= 90)) return null
+  return [longitude, latitude]
+}
+
+async function loadPoints(tripId: number) {
+  const samples = await api<{ lat: number; lng: number }[]>(`/trips/${tripId}/points`)
+  return samples.map(sample => position(sample.lng, sample.lat)).filter(point => point !== null)
+}
+
+interface TripSheetProperties {
+  trip: Trip
+  movement: string
+  onClose: () => void
+  children: ReactNode
+}
+
+export function TripSheet({ trip, movement, onClose, children }: TripSheetProperties) {
+  const [showPoints, setShowPoints] = useState(readPointVisibility)
+  function changeVisibility(visible: boolean) {
+    setShowPoints(visible)
+    try { savePointVisibility(visible) } catch { /* The control still works without storage. */ }
+  }
+
+  const points = useQuery({
+    queryKey: ['tripPoints', trip.id],
+    queryFn: () => loadPoints(trip.id),
+    retry: false,
+    staleTime: 5 * 60_000,
+    gcTime: 5 * 60_000,
+  })
+  const savedStart = useMemo(() => position(trip.startLon, trip.startLat), [trip.startLon, trip.startLat])
+  const savedEnd = useMemo(() => position(trip.endLon, trip.endLat), [trip.endLon, trip.endLat])
+  // A timeline can name the same place at both ends of a round trip.
+  const firstSample = points.data?.[0]
+  const lastSample = points.data?.at(-1)
+  const repeatedLocation = savedStart && savedEnd && savedStart[0] === savedEnd[0] && savedStart[1] === savedEnd[1]
+  const useTrackEndpoints = repeatedLocation && firstSample && lastSample &&
+    (firstSample[0] !== lastSample[0] || firstSample[1] !== lastSample[1])
+  const start = useTrackEndpoints ? firstSample : savedStart ?? firstSample ?? null
+  const end = useTrackEndpoints ? lastSample : savedEnd ?? lastSample ?? null
+  const minutes = Math.round((Date.parse(trip.endedAt) - Date.parse(trip.startedAt)) / 60000)
+  const duration = minutes < 60 ? `${minutes} min` : [`${Math.floor(minutes / 60)} hr`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ')
+  const origin = trip.startPlace?.split(',')[0]
+  const destination = trip.endPlace?.split(',')[0]
+  const title = origin && destination && origin !== destination ? `${origin} → ${destination}` : 'Trip details'
+  const hasCoordinates = start || end || points.data?.length
+  return (
+    <TripDialog onClose={onClose}>
+      <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="trip-heading" className="truncate text-lg font-semibold tracking-tight">{title}</h2>
+            <p className="num mt-1 flex items-center gap-2 text-stone-500">
+              <b className="font-semibold text-stone-900 dark:text-white">{n2(trip.distanceM / 1000)} km</b> · {duration} · {movement}
+            </p>
+          </div>
+          <button aria-label="Close trip" className="rounded-full bg-stone-100 p-2.5 transition hover:bg-stone-200 active:scale-90 dark:bg-stone-800 dark:hover:bg-stone-700" onClick={onClose}><X size={18} /></button>
+        </header>
+        <div className="relative isolate grid h-[clamp(13rem,39dvh,24rem)] place-items-center overflow-hidden rounded-2xl bg-stone-100 dark:bg-stone-800">
+          <ErrorBoundary fallback="section">
+            <Suspense fallback={<Spinner className="text-accent-strong" />}>
+              {hasCoordinates ? <TripMap start={start} end={end} points={points.data} showPoints={showPoints} /> :
+                points.isPending ? <Spinner /> : <p>No coordinates available</p>}
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <div role="status" className="flex items-center gap-2 text-xs text-stone-500">
+            {points.isFetching ? <><Spinner /> Loading route…</> : points.isError ?
+              <>Route unavailable <button className="text-accent-strong underline" onClick={() => void points.refetch()}>Retry</button></> :
+              points.data?.length ? `${points.data.length.toLocaleString()} GPS points` : 'No GPS points'}
+          </div>
+          <div role="group" aria-label="Route display" className="flex rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
+            {[false, true].map(visible => (
+              <button key={String(visible)} aria-pressed={showPoints === visible} onClick={() => changeVisibility(visible)}
+                className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-stone-500 transition hover:text-accent active:scale-95 aria-pressed:bg-white aria-pressed:text-accent aria-pressed:shadow-sm dark:aria-pressed:bg-stone-700">
+                {visible ? <><DotsThreeOutline weight="fill" size={16} /> Points</> : <><Path size={16} /> Line</>}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-3 px-1">
+          <TripStop label="Start" place={trip.startPlace} coordinates={start} timestamp={trip.startedAt} />
+          <TripStop label="End" place={trip.endPlace} coordinates={end} timestamp={trip.endedAt} />
+        </div>
+        {children}
+      </div>
+    </TripDialog>
+  )
+}
