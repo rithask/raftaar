@@ -1,3 +1,4 @@
+import { LoadFailure } from '@/ui/feedback'
 import { HistoryList } from '@/ui/HistoryList'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { Path } from '@phosphor-icons/react'
@@ -18,7 +19,7 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
     refresh: refresh.inbox, done: 'Moved back to Inbox', undo: (_, trip) => inboxRequests.assignTrips([trip.id], trip.vehicleId),
   })
   if (history.isPending) return <ListSkeleton />
-  if (!history.data) return <ErrorText error={history.error} />
+  if (!history.data) return <LoadFailure resource="trip history" query={history} />
   const loaded = history.data.pages.flatMap(month => month.items)
   const trips = loaded.filter(trip => !pendingChanges.has(`restore:trip:${trip.id}`))
   const totals = history.data.pages[0].totals

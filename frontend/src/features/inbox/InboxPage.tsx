@@ -1,9 +1,10 @@
+import { LoadFailure } from '@/ui/feedback'
 import { AnimatePresence } from 'motion/react'
 import { useState } from 'react'
 import { useInbox, useVehicles } from '@/lib/queries'
 import { ExpenseForm } from '@/features/expenses/ExpenseForm'
 import { FuelForm } from '@/features/fuel/FuelForm'
-import { ErrorText, PageSkeleton, PageHeader, TabPager } from '@/ui'
+import { PageSkeleton, PageHeader, TabPager } from '@/ui'
 import { HandledList } from './HandledList'
 import { type Pending, ToDo } from './ToDo'
 
@@ -14,7 +15,8 @@ export function InboxPage() {
   const [confirming, setConfirming] = useState<Pending | null>(null)
 
   if (inbox.isLoading || vehicles.isLoading) return <PageSkeleton />
-  if (inbox.error) return <ErrorText error={inbox.error} />
+  if (!inbox.data && inbox.error) return <LoadFailure resource="your inbox" query={inbox} />
+  if (!vehicles.data && vehicles.error) return <LoadFailure resource="vehicles" query={vehicles} />
   const active = (vehicles.data ?? []).filter((vehicle) => !vehicle.archived)
 
   return (

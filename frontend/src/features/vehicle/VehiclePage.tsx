@@ -1,3 +1,4 @@
+import { LoadFailure } from '@/ui/feedback'
 import { Scroll, Wrench } from '@phosphor-icons/react'
 import { AnimatePresence } from 'motion/react'
 import { useRef, useState } from 'react'
@@ -22,7 +23,7 @@ import { PapersSection } from './tabs/PapersTab'
 import { SpendTab } from './tabs/SpendTab'
 import { TripsTab } from './tabs/TripsTab'
 import { RemindersSection, ServicesSection } from './tabs/UpkeepTab'
-import { Card, ErrorText, PageSkeleton, TabPager } from '@/ui'
+import { Card, PageSkeleton, TabPager } from '@/ui'
 import { useVehiclePage, useVehicles } from '@/lib/queries'
 
 export function VehiclePage() {
@@ -39,7 +40,7 @@ export function VehiclePage() {
   useOpenParam(page.data != null, (kind, recordId) => recordToOpen(page.data!, kind, recordId), setOpen)
 
   if (page.isLoading) return <PageSkeleton />
-  if (page.error) return <ErrorText error={page.error} />
+  if (!page.data && page.error) return <LoadFailure resource="vehicle details" query={page} />
   const { summary, fuel, fuelCount, reminders, services, expenses } = page.data!
   const vehicle = summary.vehicle
   const currentKm = summary.odometer.estimated ?? summary.odometer.known

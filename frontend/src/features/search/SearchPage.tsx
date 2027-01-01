@@ -1,3 +1,4 @@
+import { LoadFailure } from '@/ui/feedback'
 import { useRememberedState } from '@/lib/navigationState'
 import { Bell, GasPump, MagnifyingGlass, Receipt, Scroll, Wrench } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -6,7 +7,7 @@ import { dayOf, money } from '@/lib/format'
 import { useSearch, useVehicles } from '@/lib/queries'
 import { type SearchHit } from '@/lib/types'
 import { vehicleNames } from '@/lib/vehicles'
-import { EmptyState, ErrorText, IconBadge, Input, List, ListSkeleton, PageHeader, rowPress, RowText, Section } from '@/ui'
+import { EmptyState, IconBadge, Input, List, ListSkeleton, PageHeader, rowPress, RowText, Section } from '@/ui'
 
 /** How long typing pauses before the search runs. */
 const PAUSE_MS = 250
@@ -45,8 +46,7 @@ export function SearchPage() {
         <Input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus enterKeyHint="search"
           placeholder="Pump, workshop, title, notes…" aria-label="Search your records" className="pl-10" />
       </label>
-      <ErrorText error={results.error} />
-      {words.length < 2 ? (
+      {results.error ? <LoadFailure resource="search results" query={results} /> : words.length < 2 ? (
         <EmptyState icon={<MagnifyingGlass size={40} />} title="Search your records">Fill-ups, services, expenses, papers and reminders, by any word in them.</EmptyState>
       ) : results.isLoading ? (
         <ListSkeleton />

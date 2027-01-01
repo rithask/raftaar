@@ -1,3 +1,4 @@
+import { LoadFailure } from '@/ui/feedback'
 import { Bell, CaretRight, GasPump, Gauge, MagnifyingGlass, Plus, Scroll, Tray, Warning } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
@@ -9,7 +10,7 @@ import { FuelForm } from '@/features/fuel/FuelForm'
 import { KindIcon, VehicleArt } from '@/features/vehicle/VehicleArt'
 import { VehicleForm } from '@/features/vehicle/VehicleForm'
 import { imageUrl } from '@/features/vehicle/photo'
-import { Badge, Button, buttonStyle, Card, cx, EmptyState, ErrorText, IconBadge, listItem, listParent, PageSkeleton, PageHeader, Section, softSpring, surface } from '@/ui'
+import { Badge, Button, buttonStyle, Card, cx, EmptyState, IconBadge, listItem, listParent, PageSkeleton, PageHeader, Section, softSpring, surface } from '@/ui'
 import { useGarage } from '@/lib/queries'
 import { VehicleLink } from '@/features/vehicle/VehicleLink'
 
@@ -20,7 +21,7 @@ export function GaragePage() {
   const hidden = useHidden()
 
   if (garage.isLoading) return <PageSkeleton />
-  if (garage.error) return <ErrorText error={garage.error} />
+  if (!garage.data && garage.error) return <LoadFailure resource="your garage" query={garage} />
   const data = garage.data!
   const all = data.vehicles.filter((card) => !hidden(`vehicle:${card.vehicle.id}`))
   const active = all.filter((card) => !card.vehicle.archived)

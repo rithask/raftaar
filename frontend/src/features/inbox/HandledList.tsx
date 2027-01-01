@@ -1,3 +1,4 @@
+import { LoadFailure } from '@/ui/feedback'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { ArrowCounterClockwise, Checks, GasPump, Path, Receipt } from '@phosphor-icons/react'
 import { useMemo } from 'react'
@@ -36,7 +37,7 @@ export function HandledList({ vehicles }: { vehicles: Vehicle[] }) {
   const days = useMemo(() => byDay(handled.data?.pages.flatMap((page) => page.items).filter(item => !pendingChanges.has(`restore:${keyOf(item)}`)) ?? [], (item) => item.at), [handled.data, pendingChanges])
 
   if (handled.isLoading) return <ListSkeleton />
-  if (handled.error) return <ErrorText error={handled.error} />
+  if (!handled.data && handled.error) return <LoadFailure resource="completed items" query={handled} />
   if (!days.length) {
     return <EmptyState icon={<Checks size={48} />} title="Nothing done yet">Fill-ups, expenses and trips you add, dismiss or sort show up here.</EmptyState>
   }

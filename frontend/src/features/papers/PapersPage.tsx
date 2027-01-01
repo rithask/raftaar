@@ -1,3 +1,4 @@
+import { LoadFailure } from '@/ui/feedback'
 import { Plus, Scroll } from '@phosphor-icons/react'
 import { AnimatePresence } from 'motion/react'
 import { useState } from 'react'
@@ -19,6 +20,8 @@ export function PapersPage() {
   // a paper named in the address (from search) opens once the list has loaded
   useOpenParam(docs.data != null, (kind, id) => (kind === 'doc' ? docs.data!.find((paper) => paper.document.id === id) : null), (d) => setOpen({ d }))
   if (docs.isLoading) return <PageSkeleton />
+  if (!docs.data && docs.error) return <LoadFailure resource="papers" query={docs} />
+  if (!vehicles.data && vehicles.error) return <LoadFailure resource="vehicles" query={vehicles} />
   const list = (docs.data ?? []).filter((paper) => !hidden(`doc:${paper.document.id}`))
   const vs = (vehicles.data ?? []).filter((vehicle) => !vehicle.archived)
   // a paper of your own (a licence) has no vehicle

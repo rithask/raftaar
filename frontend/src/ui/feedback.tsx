@@ -59,3 +59,21 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
     </div>
   )
 }
+
+interface LoadFailureProperties {
+  resource: string
+  query: { error: unknown; isFetching: boolean; refetch: () => Promise<unknown> }
+}
+
+/** Keep the current page and its controls intact while retrying a failed read. */
+export function LoadFailure({ resource, query }: LoadFailureProperties) {
+  return (
+    <EmptyState title={`Couldn’t load ${resource}`}>
+      <ErrorText error={query.error} />
+      <button type="button" className="mt-3 rounded-xl bg-accent px-4 py-2 font-medium text-on-accent"
+        disabled={query.isFetching} onClick={() => void query.refetch()}>
+        {query.isFetching ? 'Retrying…' : 'Try again'}
+      </button>
+    </EmptyState>
+  )
+}
