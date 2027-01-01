@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api } from '@/lib/api'
 import { date, dayOf, km, money, today } from '@/lib/format'
 import { type ReminderView, type ServiceRow } from '@/lib/types'
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { useHidden } from '@/lib/undo'
 import { useSave } from '@/lib/useSave'
 import { AddLink, Badge, Button, cx, EmptyState, ErrorText, IconBadge, List, listItem, ListRow, RowMeta, rowPress, Section, softSpring } from '@/ui'
@@ -33,14 +34,18 @@ export function RemindersSection({ vehicleId, reminders, odometer, retired, onOp
 }) {
   const [asking, setAsking] = useState<number | null>(null)
   const hidden = useHidden()
+  const pendingChanges = usePendingChanges()
   const atKm = odometer != null ? Math.round(odometer) : null
   // Done: logs the service today (at the current odometer) and restarts this reminder from there.
   const done = useSave((reminderView: ReminderView) => api(`/vehicles/${vehicleId}/services`, {
     body: { servicedOn: today(), odometer: atKm, title: reminderView.reminder.title, cost: 0, completes: [reminderView.reminder.id] },
-  }), { refresh: refresh.vehicleRecords, onDone: () => setAsking(null), done: 'Done. Add the cost or workshop in Service history if you like.' })
+  }), {
+    pendingChanges: reminderView => [`complete:${reminderView.reminder.id}`],
+    refresh: refresh.vehicleRecords, onDone: () => setAsking(null), done: 'Done. Add the cost or workshop in Service history if you like.' })
   const list = reminders.filter((reminderView) => !hidden(`reminder:${reminderView.reminder.id}`))
   // Done (log the service now) is for a vehicle in use: a sold one's reminders are only its history
-  const due = (reminderView: ReminderView) => !retired && reminderView.reminder.active && (reminderView.status.state === 'OVERDUE' || reminderView.status.state === 'DUE_SOON')
+  const completing = (reminderView: ReminderView) => pendingChanges.has(`complete:${reminderView.reminder.id}`)
+  const due = (reminderView: ReminderView) => !completing(reminderView) && !retired && reminderView.reminder.active && (reminderView.status.state === 'OVERDUE' || reminderView.status.state === 'DUE_SOON')
   return (
     <Section title="Reminders" action={<AddLink label="Add" onClick={onAdd} />}>
       {!list.length ? (
@@ -61,7 +66,7 @@ export function RemindersSection({ vehicleId, reminders, odometer, retired, onOp
                       {reminderView.status.dueOdometer != null && reminderView.status.kmLeft == null && ` · at ${km(reminderView.status.dueOdometer)}`}
                     </RowMeta>
                   </div>
-                  {reminderView.reminder.active && <DueSoonest status={reminderView.status} />}
+                  {completing(reminderView) ? <Badge>Done today</Badge> : reminderView.reminder.active && <DueSoonest status={reminderView.status} />}
                 </button>
                 {due(reminderView) && asking !== reminderView.reminder.id && (
                   <button type="button" onClick={() => setAsking(reminderView.reminder.id)} aria-label={`Mark ${reminderView.reminder.title} done`}
@@ -71,7 +76,7 @@ export function RemindersSection({ vehicleId, reminders, odometer, retired, onOp
                 )}
               </div>
               <AnimatePresence initial={false}>
-                {asking === reminderView.reminder.id && (
+                {!completing(reminderView) && asking === reminderView.reminder.id && (
                   <motion.div key="ask" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={softSpring} className="overflow-hidden">
                     <div className="flex flex-wrap items-center gap-2 bg-accent-soft/60 px-4 py-3 text-sm dark:bg-accent-soft/40">
                       <span className="min-w-0 flex-1">
