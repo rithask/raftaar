@@ -110,7 +110,7 @@ public class Suggestions {
         if (nearby.stream().anyMatch(suggestion -> suggestion.stopAt != null)) return Optional.empty(); // already seen this stop
         if (alreadyLogged(at)) return Optional.empty();
         Suggestion suggestion = nearby.stream().filter(candidate -> candidate.status == Suggestion.Status.PENDING && candidate.hisaabTxnId != null && candidate.latitude == null)
-                .min(Comparator.comparingLong(candidate -> Math.abs(Duration.between(candidate.occurredAt, at).toSeconds())))
+                .collect(Collectors.collectingAndThen(Collectors.toList(), candidates -> uniqueClosest(candidates, at)))
                 .orElseGet(() -> {
                     Suggestion created = new Suggestion();
                     created.kind = Suggestion.Kind.FUEL;
@@ -190,8 +190,8 @@ public class Suggestions {
         }
         // A GeoPulse pump stop waiting for its payment?
         Suggestion suggestion = repo.findByKindAndOccurredAtBetween(Suggestion.Kind.FUEL, at.minus(MATCH_WINDOW), at.plus(MATCH_WINDOW)).stream()
-                .filter(candidate -> candidate.status == Suggestion.Status.PENDING && candidate.hisaabTxnId == null)
-                .min(Comparator.comparingLong(candidate -> Math.abs(Duration.between(candidate.occurredAt, at).toSeconds())))
+                .filter(candidate -> candidate.status == Suggestion.Status.PENDING && candidate.hisaabTxnId == null && candidate.stopAt != null)
+                .collect(Collectors.collectingAndThen(Collectors.toList(), candidates -> uniqueClosest(candidates, at)))
                 .orElseGet(() -> {
                     Suggestion created = new Suggestion();
                     created.kind = Suggestion.Kind.FUEL;
@@ -203,6 +203,17 @@ public class Suggestions {
         price(suggestion);
         save(suggestion);
         return Outcome.NEW;
+    }
+
+    private Optional<Suggestion> uniqueClosest(List<Suggestion> candidates, Instant target) {
+        if (candidates.isEmpty()) return Optional.empty();
+        candidates.sort(Comparator.comparing(candidate -> Duration.between(candidate.occurredAt, target).abs()));
+        if (candidates.size() > 1) {
+            Duration closest = Duration.between(candidates.getFirst().occurredAt, target).abs();
+            Duration second = Duration.between(candidates.get(1).occurredAt, target).abs();
+            if (second.minus(closest).compareTo(Duration.ofMinutes(2)) < 0) return Optional.empty();
+        }
+        return Optional.of(candidates.getFirst());
     }
 
     private void fillFromTxn(Suggestion suggestion, HisaabClient.Txn payment) {
