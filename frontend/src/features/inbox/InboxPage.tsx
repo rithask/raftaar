@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useInbox, useVehicles } from '@/lib/queries'
 import { ExpenseForm } from '@/features/expenses/ExpenseForm'
 import { FuelForm } from '@/features/fuel/FuelForm'
-import { ErrorText, Loading, PageHeader, TabPager } from '@/ui'
+import { ErrorText, PageSkeleton, PageHeader, TabPager } from '@/ui'
 import { HandledList } from './HandledList'
 import { type Pending, ToDo } from './ToDo'
 
@@ -13,7 +13,7 @@ export function InboxPage() {
   const vehicles = useVehicles()
   const [confirming, setConfirming] = useState<Pending | null>(null)
 
-  if (inbox.isLoading || vehicles.isLoading) return <Loading />
+  if (inbox.isLoading || vehicles.isLoading) return <PageSkeleton />
   if (inbox.error) return <ErrorText error={inbox.error} />
   const active = (vehicles.data ?? []).filter((vehicle) => !vehicle.archived)
 

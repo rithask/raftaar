@@ -9,7 +9,7 @@ import { imageUrl } from '@/features/vehicle/photo'
 import { type Garage as GarageData } from '@/lib/types'
 import { useHidden } from '@/lib/undo'
 import { OutboxBar } from './OutboxBar'
-import { cx, ErrorBoundary, exitFast, Loading, Logo, pageSpring, slideSpring, spring } from '@/ui'
+import { cx, ErrorBoundary, exitFast, PageSkeleton, Logo, pageSpring, slideSpring, spring } from '@/ui'
 import { keys, useGarage } from '@/lib/queries'
 import { VehicleLink } from '@/features/vehicle/VehicleLink'
 
@@ -60,7 +60,7 @@ export function Layout() {
             exit={{ opacity: 0, transition: exitFast }}
           >
             {/* a page that fails shows a message in its place; the navigation around it keeps working */}
-            <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<Loading />}>{outlet}</Suspense></ErrorBoundary>
+            <ErrorBoundary resetKey={location.pathname}><Suspense fallback={<PageSkeleton />}>{outlet}</Suspense></ErrorBoundary>
           </motion.div>
         </AnimatePresence>
       </main>

@@ -22,7 +22,7 @@ import { PapersSection } from './tabs/PapersTab'
 import { SpendTab } from './tabs/SpendTab'
 import { TripsTab } from './tabs/TripsTab'
 import { RemindersSection, ServicesSection } from './tabs/UpkeepTab'
-import { Card, ErrorText, Loading, TabPager } from '@/ui'
+import { Card, ErrorText, PageSkeleton, TabPager } from '@/ui'
 import { useVehiclePage, useVehicles } from '@/lib/queries'
 
 export function VehiclePage() {
@@ -38,7 +38,7 @@ export function VehiclePage() {
   // a record named in the address (from search) opens once the page has loaded
   useOpenParam(page.data != null, (kind, recordId) => recordToOpen(page.data!, kind, recordId), setOpen)
 
-  if (page.isLoading) return <Loading />
+  if (page.isLoading) return <PageSkeleton />
   if (page.error) return <ErrorText error={page.error} />
   const { summary, fuel, fuelCount, reminders, services, expenses } = page.data!
   const vehicle = summary.vehicle

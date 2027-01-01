@@ -6,7 +6,7 @@ import { useOpenParam } from '@/lib/useOpenParam'
 import { useHidden } from '@/lib/undo'
 import { DocumentForm } from './DocumentForm'
 import { needsRenewal, PaperRow, paperSub } from './PaperRow'
-import { Button, EmptyState, List, Loading, PageHeader, Section } from '@/ui'
+import { Button, EmptyState, List, PageSkeleton, PageHeader, Section } from '@/ui'
 import { useDocuments, useVehicles } from '@/lib/queries'
 import { vehicleNames } from '@/lib/vehicles'
 
@@ -18,7 +18,7 @@ export function PapersPage() {
   const hidden = useHidden()
   // a paper named in the address (from search) opens once the list has loaded
   useOpenParam(docs.data != null, (kind, id) => (kind === 'doc' ? docs.data!.find((paper) => paper.document.id === id) : null), (d) => setOpen({ d }))
-  if (docs.isLoading) return <Loading />
+  if (docs.isLoading) return <PageSkeleton />
   const list = (docs.data ?? []).filter((paper) => !hidden(`doc:${paper.document.id}`))
   const vs = (vehicles.data ?? []).filter((vehicle) => !vehicle.archived)
   // a paper of your own (a licence) has no vehicle

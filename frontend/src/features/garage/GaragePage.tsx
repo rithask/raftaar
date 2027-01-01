@@ -9,7 +9,7 @@ import { FuelForm } from '@/features/fuel/FuelForm'
 import { KindIcon, VehicleArt } from '@/features/vehicle/VehicleArt'
 import { VehicleForm } from '@/features/vehicle/VehicleForm'
 import { imageUrl } from '@/features/vehicle/photo'
-import { Badge, Button, buttonStyle, Card, cx, EmptyState, ErrorText, IconBadge, listItem, listParent, Loading, PageHeader, Section, softSpring, surface } from '@/ui'
+import { Badge, Button, buttonStyle, Card, cx, EmptyState, ErrorText, IconBadge, listItem, listParent, PageSkeleton, PageHeader, Section, softSpring, surface } from '@/ui'
 import { useGarage } from '@/lib/queries'
 import { VehicleLink } from '@/features/vehicle/VehicleLink'
 
@@ -19,7 +19,7 @@ export function GaragePage() {
   const [fuelFor, setFuelFor] = useState<GarageCard | null>(null)
   const hidden = useHidden()
 
-  if (garage.isLoading) return <Loading />
+  if (garage.isLoading) return <PageSkeleton />
   if (garage.error) return <ErrorText error={garage.error} />
   const data = garage.data!
   const all = data.vehicles.filter((card) => !hidden(`vehicle:${card.vehicle.id}`))
