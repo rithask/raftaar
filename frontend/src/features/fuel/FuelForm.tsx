@@ -1,3 +1,4 @@
+import { temporaryIdentifier } from '@/lib/recordPreview'
 import { MapPin, Plus } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
@@ -183,7 +184,22 @@ export function FuelForm({
       queueFill(vid, vehicle?.name ?? 'vehicle', b)
       return { queued: true }
     }
-  }, { refresh: refresh.vehicleRecords, onDone: onClose, done: (r) => (r?.queued ? "Saved on this phone. It'll be sent when you're back online." : suggestion ? 'Fill-up added' : entry ? 'Fill-up updated' : 'Fill-up saved'),
+  }, {
+    previewRecord: () => {
+      const values = body()
+      const volume = num(shown('volume'))
+      const pricePerUnit = num(shown('price'))
+      const totalCost = num(shown('total'))
+      if (!vid || values.odometer == null || volume == null || pricePerUnit == null || totalCost == null) return
+      return {
+        kind: 'fuel',
+        entry: {
+          ...entry, ...values, vehicleId: vid, id: entry?.id ?? temporaryIdentifier(), source: entry?.source ?? 'MANUAL',
+          odometer: values.odometer, volume, pricePerUnit, totalCost,
+        },
+      }
+    },
+    refresh: refresh.vehicleRecords, onDone: onClose, done: (r) => (r?.queued ? "Saved on this phone. It'll be sent when you're back online." : suggestion ? 'Fill-up added' : entry ? 'Fill-up updated' : 'Fill-up saved'),
     // added from the Inbox: Undo deletes the fill-up and puts the suggestion back
     undo: suggestion ? (added) => inboxRequests.undoAdd(suggestion.id, added.id!) : undefined })
 
