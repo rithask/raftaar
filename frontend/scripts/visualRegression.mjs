@@ -3,11 +3,11 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
 
-export async function compareScreenshot(page, name) {
+export async function compareScreenshot(page, name, target = page.locator('dialog > div.relative')) {
   await page.evaluate(() => document.fonts.ready)
   const directory = new URL('./screenshots/', import.meta.url)
   const reference = new URL(name + '.png', directory)
-  const screenshot = await page.locator('dialog > div.relative').screenshot({ animations: 'disabled' })
+  const screenshot = await target.screenshot({ animations: 'disabled' })
   if (process.env.UPDATE_SCREENSHOTS === '1') {
     await mkdir(directory, { recursive: true })
     await writeFile(reference, screenshot)

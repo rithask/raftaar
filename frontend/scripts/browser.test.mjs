@@ -217,9 +217,9 @@ test('classify a trip, expand its map and use time-based playback', async () => 
   page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
   await signIn()
   await page.route('**/api/trips/*/points', route => route.fulfill({ json: [
-    { lat: 11.27, lng: 75.79, timestamp: '2026-12-01T01:00:00Z' },
-    { lat: 11.28, lng: 75.81, timestamp: '2026-12-01T01:01:00Z' },
-    { lat: 11.29, lng: 75.82, timestamp: '2026-12-01T01:10:00Z' },
+    { lat: 11.27, lng: 75.79, altitude: 12, timestamp: '2026-12-01T01:00:00Z' },
+    { lat: 11.28, lng: 75.81, altitude: 17, timestamp: '2026-12-01T01:01:00Z' },
+    { lat: 11.29, lng: 75.82, altitude: 25, timestamp: '2026-12-01T01:10:00Z' },
   ] }))
   await page.goto(origin + '/inbox')
   await tripButtons().first().click()
@@ -229,6 +229,8 @@ test('classify a trip, expand its map and use time-based playback', async () => 
   assert.equal(await button('Playback speed').innerText(), '2×')
   await button('Follow').click()
   await page.getByRole('slider', { name: 'Route progress by time' }).press('End')
+  await page.getByText('Elevation 25 m').waitFor()
+  await page.getByRole('img', { name: 'Speed' }).waitFor()
   await button('Exit full screen').click()
   assert.equal(await page.getByLabel('Trip category').inputValue(), 'Custom route')
   await button('Commute').click()
@@ -410,4 +412,102 @@ test('versioned thumbnails remain available offline and are removed from the fix
     await page.context().setOffline(false)
     assert.ok((await page.request.delete(endpoint)).ok())
   }
+})
+
+test('phase four reports filter calendar activity and open commands', async () => {
+  page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  await signIn()
+  await page.getByRole('link', { name: /Reports/ }).first().click()
+  await page.getByLabel('Report vehicle').selectOption('1')
+  await page.getByLabel('Report year').selectOption('2026')
+  await page.getByText('Driving patterns').waitFor()
+  await page.getByLabel('Report month').selectOption('10')
+  await page.getByLabel('Calendar month').selectOption('2026-10')
+  await page.locator('main button[aria-pressed]').filter({ hasText: /^12$/ }).click()
+  await page.waitForTimeout(400)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await compareScreenshot(page, 'calendar-phone', page.locator('main').getByText('Activity calendar').locator('../..'))
+  await page.keyboard.press('Control+k')
+  await page.getByLabel('Find a command').fill('Test Car')
+  await page.keyboard.press('Enter')
+  await page.waitForURL('**/vehicles/1')
+})
+
+test('phase four appearance persists and respects system reset', async () => {
+  page = await browser.newPage({ viewport: { width: 1060, height: 800 } })
+  await signIn()
+  await page.goto(origin + '/settings/appearance')
+  await button('Dark').click()
+  await button('Teal').click()
+  await page.reload()
+  await button('Light').waitFor()
+  assert.equal(await page.locator('html').getAttribute('data-accent'), 'Teal')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+  await page.waitForTimeout(500)
+  await compareScreenshot(page, 'appearance-dark', button('Light').locator('../../..'))
+  await button('System').click()
+  await button('Graphite').click()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.locator('html[data-theme="light"]').waitFor()
+})
+
+test('phase four automation and history', async () => {
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn()
+  await page.goto(origin + '/settings/automation')
+  const toggle = page.getByRole('switch', { name: /Assign familiar/ })
+  await page.waitForLoadState('networkidle')
+  for (let count = 0; count < 2; count++) {
+    const response = page.waitForResponse(response => response.url().endsWith('/automation/routes') && response.request().method() === 'PUT')
+    await toggle.click()
+    assert.ok((await response).ok())
+    await page.waitForLoadState('networkidle')
+  }
+  await button('New schedule').click()
+  await page.locator('[name=title]').fill('Fixture parking')
+  await page.locator('[name=amount]').fill('230')
+  await page.locator('[name=firstDue]').fill('2035-02-28')
+  await button('Create schedule').click()
+  await page.getByText(/Fixture parking/).first().waitFor()
+  await button('Stop').first().click()
+  await page.getByText('Future entries stopped').waitFor()
+  await page.goto(origin + '/settings/connections')
+  await page.getByText('Sync history').click()
+})
+
+// A PMTiles v3 archive with a single zoom-zero raster tile, no compression or network dependencies.
+async function localRegion() {
+  const image = await readFile('public/favicon-32.png')
+  const directory = Buffer.from([1, 0, 1, image.length % 128 + 128, Math.floor(image.length / 128), 1])
+  const header = Buffer.alloc(127)
+  header.write('PMTiles')
+  header[7] = 3
+  header.writeUInt32LE(header.length, 8)
+  header.writeUInt32LE(directory.length, 16)
+  header.writeUInt32LE(header.length + directory.length, 56)
+  header.writeUInt32LE(image.length, 64)
+  header.set([1, 1, 1, 2], 96)
+  return Buffer.concat([header, directory, image])
+}
+
+test('phase four local raster map survives reload with outbound tiles blocked', async () => {
+  page = await browser.newPage({ serviceWorkers: 'block' })
+  await signIn()
+  await page.goto(origin + '/settings/maps')
+  await page.locator('select').first().selectOption('offline')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'fixture.pmtiles', mimeType: 'application/octet-stream', buffer: await localRegion(),
+  })
+  await page.getByLabel('Provider attribution').fill('Offline fixture')
+  await button('Save map').click()
+  await page.getByText('Map saved on this browser.').waitFor()
+  await page.route('https://**', route => route.abort())
+  await page.goto(origin + '/inbox')
+  await tripButtons().first().click()
+  await page.getByText(/Offline fixture/).waitFor()
+  await page.waitForTimeout(450)
+  assert.equal(await page.getByRole('alert').count(), 0)
+  await page.goto(origin + '/settings/maps')
+  await button('Remove offline map').click()
+  await page.getByText('Offline map removed.').waitFor()
 })
