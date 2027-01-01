@@ -1,8 +1,10 @@
-import { Spinner, cx } from '@/ui'
+import { RoutePreview } from './RoutePreview'
+import { cx } from '@/ui'
 import { useEffect, useRef, useState } from 'react'
-import { LngLatBounds, Map, Marker, NavigationControl, type StyleSpecification } from 'maplibre-gl'
+import { LngLatBounds, type Map, Marker } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { readMapSettings, type MapSettings } from '@/lib/mapSettings'
+import { acquireMap, releaseMap, fitOptions } from './mapSession'
+import { readMapSettings } from '@/lib/mapSettings'
 
 export type Position = [longitude: number, latitude: number]
 interface TripMapProperties {
@@ -10,22 +12,6 @@ interface TripMapProperties {
   end: Position | null
   points?: Position[]
   showPoints: boolean
-}
-
-const openStreetMapTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-
-function mapStyle(settings: MapSettings): StyleSpecification | string {
-  if (settings.mode === 'vector') return settings.url
-  return {
-    version: 8,
-    sources: {
-      background: {
-        type: 'raster', tileSize: 256, maxzoom: 19,
-        tiles: [settings.mode === 'osm' ? openStreetMapTiles : settings.url],
-      },
-    },
-    layers: [{ id: 'background', type: 'raster', source: 'background' }],
-  }
 }
 
 function drawTrack(map: Map, points: Position[]) {
@@ -63,14 +49,11 @@ function routeBounds({ start, end, points }: Omit<TripMapProperties, 'showPoints
   return bounds
 }
 
-const fitOptions = { padding: 44, maxZoom: 16, duration: 0 }
-
 export default function TripMap(properties: TripMapProperties) {
   const { start, end, points, showPoints } = properties
   const container = useRef<HTMLDivElement>(null)
   const [initialBounds] = useState(() => routeBounds(properties))
   const [settings] = useState(readMapSettings)
-  const activeMap = useRef<Map | null>(null)
   const [map, setMap] = useState<Map>()
   const [styleReady, setStyleReady] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -78,33 +61,33 @@ export default function TripMap(properties: TripMapProperties) {
 
   // Start fetching the basemap while GeoPulse is still returning samples.
   useEffect(() => {
-    let instance: Map
+    let session: ReturnType<typeof acquireMap>
     try {
-      instance = new Map({
-        container: container.current!,
-        style: mapStyle(settings),
-        bounds: initialBounds,
-        fitBoundsOptions: fitOptions,
-        attributionControl: { compact: false },
-        renderWorldCopies: false,
-      })
+      session = acquireMap(container.current!, settings, initialBounds)
     } catch {
       setLoading(false)
       setFailure('Map unavailable. Check WebGL support and map settings.')
       return
     }
-    instance.on('error', () => {
+    const instance = session.map
+    const handleFailure = () => {
+      session.failed = true
       setLoading(false)
       setFailure('Some map data failed to load. Check your connection or Settings → Maps.')
-    })
-    instance.once('style.load', () => setStyleReady(true))
-    instance.once('load', () => setLoading(false))
-    instance.addControl(new NavigationControl({ showCompass: false }))
-    activeMap.current = instance
+    }
+    const revealMap = () => setLoading(false)
+    const prepareTrack = () => setStyleReady(true)
+    instance.on('error', handleFailure)
+    if (session.styleReady) prepareTrack()
+    else instance.once('style.load', prepareTrack)
+    const readyEvent = session.loaded ? 'render' : 'load'
+    instance.once(readyEvent, revealMap)
     setMap(instance)
     return () => {
-      activeMap.current = null
-      instance.remove()
+      instance.off('error', handleFailure)
+      instance.off('style.load', prepareTrack)
+      instance.off(readyEvent, revealMap)
+      releaseMap(session)
     }
   }, [settings, initialBounds])
 
@@ -123,7 +106,6 @@ export default function TripMap(properties: TripMapProperties) {
     if (!map || !styleReady || !points?.length) return
     drawTrack(map, points)
     return () => {
-      if (map !== activeMap.current) return
       for (const layer of ['raftaar-points', 'raftaar-track', 'raftaar-outline']) {
         if (map.getLayer(layer)) map.removeLayer(layer)
       }
@@ -142,9 +124,7 @@ export default function TripMap(properties: TripMapProperties) {
   return (
     <>
       <div ref={container} className={cx('!absolute inset-0 text-stone-900 transition-opacity duration-200', loading && 'opacity-0')} />
-      {loading && <span role="status" className="grid place-items-center text-accent-strong">
-        <Spinner /><span className="sr-only">Loading map…</span>
-      </span>}
+      {loading && <RoutePreview points={points} />}
       {!loading && settings.mode !== 'vector' && (
         <div className="absolute bottom-0 right-0 max-w-full bg-white/90 px-2 text-[10px] text-stone-700">
           {settings.mode === 'raster' && <span>{settings.credit} · </span>}

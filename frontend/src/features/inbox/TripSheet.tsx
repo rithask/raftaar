@@ -1,3 +1,4 @@
+import { RoutePreview } from './RoutePreview'
 import type { Position } from './TripMap'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
@@ -91,7 +92,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
         </header>
         <div className="relative isolate grid h-[clamp(13rem,39dvh,24rem)] place-items-center overflow-hidden rounded-2xl bg-stone-100 dark:bg-stone-800">
           <ErrorBoundary fallback="section">
-            <Suspense fallback={<Spinner className="text-accent-strong" />}>
+            <Suspense fallback={<RoutePreview points={points.data} />}>
               {hasCoordinates ? <TripMap start={start} end={end} points={points.data} showPoints={showPoints} /> :
                 points.isPending ? <Spinner /> : <p>No coordinates available</p>}
             </Suspense>
