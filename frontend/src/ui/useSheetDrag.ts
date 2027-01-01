@@ -1,3 +1,4 @@
+import { vibrateOnAction } from './haptics'
 import { animate, useMotionValue, useTransform } from 'motion/react'
 import { useRef, type PointerEvent } from 'react'
 
@@ -37,7 +38,10 @@ export function useSheetDrag(onClose: () => void, reducedMotion: boolean) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
     const current = gesture.current
     const velocity = event.timeStamp - current.time < 100 ? current.velocity : 0
-    if (event.type === 'pointerup' && shouldDismiss(offset.get(), velocity)) onClose()
+    if (event.type === 'pointerup' && shouldDismiss(offset.get(), velocity)) {
+      vibrateOnAction()
+      onClose()
+    }
     else if (reducedMotion) offset.set(0)
     else animate(offset, 0, { type: 'spring', stiffness: 480, damping: 40 })
   }
