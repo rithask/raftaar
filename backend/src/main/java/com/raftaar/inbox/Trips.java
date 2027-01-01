@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.NoSuchElementException;
 
 /** GeoPulse trips: putting them on a vehicle, or marking them as not on any of yours. */
 @Service
@@ -57,17 +59,23 @@ public class Trips {
 
     @Transactional
     public int assignAll(List<Long> tripIds, Long vehicleId) {
-        tripIds.forEach(tripId -> assign(tripId, vehicleId));
-        log.info("{} {}", Text.plural(tripIds.size(), "trip"), vehicleId == null ? "ignored" : "assigned to vehicle " + vehicleId);
-        return tripIds.size();
+        if (vehicleId != null) vehicles.require(vehicleId, "Vehicle");
+        return updateAssignment(tripIds, vehicleId, vehicleId == null ? Trip.Status.IGNORED : Trip.Status.ASSIGNED);
     }
 
-    /** Several back to the Inbox at once (undoing "assign these"). */
     @Transactional
     public int unassignAll(List<Long> tripIds) {
-        tripIds.forEach(this::unassign);
-        log.debug("{} back in the Inbox", Text.plural(tripIds.size(), "trip"));
-        return tripIds.size();
+        return updateAssignment(tripIds, null, Trip.Status.PENDING);
+    }
+
+    private int updateAssignment(List<Long> tripIds, Long vehicleId, Trip.Status status) {
+        if (tripIds.isEmpty()) return 0;
+        var uniqueIds = new HashSet<>(tripIds);
+        int updated = trips.updateAssignment(uniqueIds, vehicleId, status);
+        // Throw inside the transaction so a stale selection cannot partially succeed.
+        if (updated != uniqueIds.size()) throw new NoSuchElementException("Trip not found");
+        log.info("{} moved to {} (vehicle {})", Text.plural(updated, "trip"), status, vehicleId);
+        return updated;
     }
 
     /** Back to the Inbox. */

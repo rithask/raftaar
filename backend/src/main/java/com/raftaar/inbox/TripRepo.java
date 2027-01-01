@@ -7,8 +7,14 @@ import java.util.Optional;
 import com.raftaar.common.EntityRepo;
 import org.springframework.data.domain.Limit;
 import java.util.Collection;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 public interface TripRepo extends EntityRepo<Trip> {
+    @Modifying
+    @Query("update Trip trip set trip.vehicleId = :vehicleId, trip.status = :status where trip.id in :tripIds")
+    int updateAssignment(Collection<Long> tripIds, Long vehicleId, Trip.Status status);
+
     Optional<Trip> findByGeopulseId(Long id);
     List<Trip> findByStatusOrderByStartedAtDesc(Trip.Status status);
     List<Trip> findByVehicleIdOrderByStartedAtDesc(Long vehicleId);
