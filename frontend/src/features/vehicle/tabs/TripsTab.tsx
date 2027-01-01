@@ -35,36 +35,26 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
   const removing = loaded.filter(trip => pendingChanges.has(`restore:trip:${trip.id}`))
   const removedMeters = removing.reduce((distance, trip) => distance + trip.distanceM, 0)
   const totalKilometres = ((totals.distanceMeters ?? 0) - removedMeters) / 1000
-  const categories = Array.from(new Set(trips.map(trip => trip.category).filter((name): name is string => !!name)))
-  const filtered = tripTimeline(trips).filter(trip => !category || trip.category === category)
+  const timeline = tripTimeline(trips)
+  const categories = Array.from(new Set(timeline.map(trip => trip.category).filter((name): name is string => !!name)))
+  const selected = categories.includes(category) ? category : ''
+  const filtered = timeline.filter(trip => !selected || trip.category === selected)
   return (
     <Section title="Trips" meta={`${totals.tripCount - removing.length} · ≈ ${km(totalKilometres)}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">Timeline</h3>
         <select aria-label="Filter loaded trips" className="max-w-48 rounded-xl bg-stone-500/10 p-2 text-sm"
-          value={category} onChange={event => setCategory(event.target.value)}>
+          value={selected} onChange={event => setCategory(event.target.value)}>
           <option value="">All categories</option>
           {categories.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
       </div>
-      <RouteHeatmap trips={trips.filter(trip => !category || trip.category === category)} />
+      <RouteHeatmap trips={filtered.flatMap(journey => journey.earlier ? [journey, journey.earlier] : [journey])} />
       {!filtered.length && <p className="text-sm text-stone-500">No matches in loaded months.</p>}
-      <HistoryList items={filtered} renderRow={trip => (
-          <div key={trip.id} className="flex items-center gap-3 px-4 py-3">
-            <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setPreview(trip)} aria-haspopup="dialog">
-            <IconBadge tone="emerald"><Path size={18} /></IconBadge>
-            <div className="min-w-0 flex-1">
-              {/* where it went is the title when GeoPulse named its places; when it was, otherwise */}
-              <div className="truncate font-medium">{tripPlaces(trip) ?? dateTime(trip.startedAt)}</div>
-              <RowMeta>
-                {trip.previousLegId && 'Merged · '}{trip.category && trip.category + ' · '}
-                {[tripPlaces(trip) ? dateTime(trip.startedAt) : null, km(trip.distanceM / 1000), `${Math.round((new Date(trip.endedAt).getTime() - new Date(trip.startedAt).getTime()) / 60000)} min`]
-                  .filter(Boolean).join(' · ')}
-              </RowMeta>
-            </div>
-            </button>
-            {!trip.previousLegId && <Button variant="ghost" className="shrink-0 !px-2.5 !py-1 text-xs" busy={unassign.isPending && unassign.variables.id === trip.id} onClick={() => unassign.mutate(trip)}>Remove</Button>}
-          </div>
+      <HistoryList items={filtered} renderRow={journey => (
+        <TimelineRow key={journey.id} journey={journey} open={() => setPreview(journey)}
+          removing={unassign.isPending && unassign.variables.id === journey.id}
+          remove={() => unassign.mutate(journey)} />
       )} />
       <AnimatePresence>
         {preview && <TripSheet key={preview.id} trip={preview} movement={preview.movementType ?? 'Trip'}
@@ -77,5 +67,41 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
         <Button busy={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>Show earlier month</Button>
       )}
     </Section>
+  )
+}
+
+interface TimelineRowProperties {
+  journey: Journey
+  open: () => void
+  remove: () => void
+  removing: boolean
+}
+
+function TimelineRow({ journey, open, remove, removing }: TimelineRowProperties) {
+  const places = tripPlaces(journey)
+  const duration = Math.round((Date.parse(journey.endedAt) - Date.parse(journey.startedAt)) / 60_000)
+  const details = [
+    journey.previousLegId && 'Merged',
+    journey.category,
+    places && dateTime(journey.startedAt),
+    km(journey.distanceM / 1000),
+    `${duration} min`,
+  ].filter(Boolean).join(' · ')
+
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={open} aria-haspopup="dialog">
+        <IconBadge tone="emerald"><Path size={18} /></IconBadge>
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">{places ?? dateTime(journey.startedAt)}</div>
+          <RowMeta>{details}</RowMeta>
+        </div>
+      </button>
+      {!journey.previousLegId && (
+        <Button variant="ghost" className="shrink-0 !px-2.5 !py-1 text-xs" busy={removing} onClick={remove}>
+          Remove
+        </Button>
+      )}
+    </div>
   )
 }
