@@ -26,6 +26,17 @@ env:
 jobs:
   test:
     name: Test
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: raftaar_browser_tests
+          POSTGRES_PASSWORD: browser_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -53,6 +64,25 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run test:performance
+
+      - name: Benchmark browser navigation and trip animation
+        working-directory: frontend
+        env:
+          DB_USERNAME: postgres
+          DB_PASSWORD: browser_fixture
+          DB_URL: jdbc:postgresql://localhost:5432/raftaar_browser_tests
+          PORT: 8091
+          SERVER_ADDRESS: 127.0.0.1
+          RAFTAAR_TEST_USERNAME: tester
+          RAFTAAR_TEST_PASSWORD: disposable-test-account
+        run: |
+          npx playwright install --with-deps chromium
+          (cd ../backend && ./mvnw -q spring-boot:run) > "$RUNNER_TEMP/backend.log" 2>&1 &
+          backend_process=$!
+          trap 'kill "$backend_process" || true' EXIT
+          curl --retry 60 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8091/api/auth/options || { tail -80 "$RUNNER_TEMP/backend.log"; exit 1; }
+          PGPASSWORD="$DB_PASSWORD" psql -h localhost -U postgres -d raftaar_browser_tests -v ON_ERROR_STOP=1 -f scripts/browser-fixtures.sql
+          node --test --test-name-pattern='navigate to a vehicle|opening a trip renders frames' scripts/browser.test.mjs
 
   image:
     name: Build image
