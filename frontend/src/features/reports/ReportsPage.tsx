@@ -1,3 +1,4 @@
+import { DrivingPatterns } from './DrivingPatterns'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/lib/api'
@@ -67,6 +68,7 @@ export default function ReportsPage() {
               </Card>)}
           </div>
           <p className="text-xs text-caption">Projection uses spending across {elapsedMonths} calendar {elapsedMonths === 1 ? 'month' : 'months'}, including partial months and one-off costs.</p>
+          <DrivingPatterns trips={trips} />
         </>}
     </div>
   )
