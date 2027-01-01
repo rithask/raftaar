@@ -1,3 +1,4 @@
+import { temporaryIdentifier } from '@/lib/recordPreview'
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { num, today } from '@/lib/format'
@@ -47,7 +48,20 @@ export function ReminderForm({ open, onClose, vehicleId, reminder, odometer }: {
     active: form.active,
     notes: form.notes || null,
   })
-  const save = useSave(() => (reminder ? api(`/reminders/${reminder.id}`, { method: 'PUT', body: body() }) : api(`/vehicles/${vehicleId}/reminders`, { body: body() })), { refresh: refresh.vehicleRecords, onDone: onClose, done: 'Reminder saved' })
+  const save = useSave(() => (reminder ? api(`/reminders/${reminder.id}`, { method: 'PUT', body: body() }) : api(`/vehicles/${vehicleId}/reminders`, { body: body() })), {
+    previewRecord: () => {
+      const values = body()
+      if (values.notifyDaysBefore == null || values.notifyKmBefore == null) return
+      return {
+        kind: 'reminder',
+        reminder: {
+          reminder: { ...values, id: reminder?.id ?? temporaryIdentifier(), vehicleId, notifyDaysBefore: values.notifyDaysBefore, notifyKmBefore: values.notifyKmBefore },
+          status: { state: 'UNKNOWN', dueOn: values.dueOn, dueOdometer: values.dueOdometer, daysLeft: null, kmLeft: null, projectedOn: null, summary: 'Saving…' },
+        },
+      }
+    },
+    refresh: refresh.vehicleRecords, onDone: onClose, done: 'Reminder saved',
+  })
 
   return (
     <FormScreen open={open} onClose={onClose} title={reminder ? 'Edit reminder' : 'New reminder'} onSave={() => save.mutate(undefined)} saving={save.isPending} onDelete={reminder ? () => { deleteWithUndo({ refresh: refresh.vehicleRecords, text: 'Reminder deleted', what: 'the reminder', hide: `reminder:${reminder.id}`, run: () => api(`/reminders/${reminder.id}`, { method: 'DELETE' }) }); onClose() } : undefined}>
