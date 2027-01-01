@@ -1,3 +1,4 @@
+import { temporaryIdentifier } from '@/lib/recordPreview'
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { km, num, today } from '@/lib/format'
@@ -23,7 +24,13 @@ export function ServiceForm({ open, onClose, vehicleId, row, reminders, odometer
   const set = (k: keyof typeof form, v: string) => setForm((o) => ({ ...o, [k]: v }))
   const titleFromReminders = () => reminders.filter((x) => completes.includes(x.reminder.id)).map((x) => x.reminder.title).join(', ')
   const body = () => ({ ...form, title: form.title || titleFromReminders(), odometer: num(form.odometer), cost: num(form.cost) ?? 0, completes })
-  const save = useSave(() => (service ? api(`/services/${service.id}`, { method: 'PUT', body: body() }) : api(`/vehicles/${vehicleId}/services`, { body: body() })), { refresh: refresh.vehicleRecords, onDone: onClose, done: 'Service saved' })
+  const save = useSave(() => (service ? api(`/services/${service.id}`, { method: 'PUT', body: body() }) : api(`/vehicles/${vehicleId}/services`, { body: body() })), {
+    previewRecord: () => ({
+      kind: 'service',
+      service: { record: { ...body(), id: service?.id ?? temporaryIdentifier(), vehicleId }, reminderIds: completes },
+    }),
+    refresh: refresh.vehicleRecords, onDone: onClose, done: 'Service saved',
+  })
   const toggle = (id: number) => setCompletes((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
 
   return (
