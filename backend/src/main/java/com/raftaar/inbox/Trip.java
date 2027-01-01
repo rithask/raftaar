@@ -18,6 +18,7 @@ public class Trip {
     public Instant endedAt;
     @Column(name = "distance_m") public BigDecimal distanceM;
     public String movementType;
+    public String category;
     public Double startLat;
     public Double startLon;
     public Double endLat;

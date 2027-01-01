@@ -143,7 +143,7 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
                       <div className="num truncate text-sm font-medium">{tripTitle(trip)}</div>
                       <div className="num truncate text-xs text-stone-500">
                         {/* with its places as the title, when it was moves to this line */}
-                        {[tripPlaces(trip) ? tripWhen(trip) : null, movementLabel(trip)].filter(Boolean).join(' · ')}
+                        {[tripPlaces(trip) ? tripWhen(trip) : null, movementLabel(trip), trip.category].filter(Boolean).join(' · ')}
                       </div>
                     </div>
                     <CaretRight size={16} className="shrink-0 text-stone-400 transition group-hover:translate-x-0.5 group-hover:text-accent-strong" />

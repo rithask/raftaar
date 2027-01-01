@@ -45,6 +45,13 @@ public class InboxController {
 
     public record UndoAdd(Long recordId) {}
 
+    public record Category(String name) {}
+
+    @PutMapping("/trips/{id}/category")
+    public void changeCategory(@PathVariable Long id, @RequestBody Category category) {
+        trips.changeCategory(id, category.name());
+    }
+
     public record RouteSample(double lat, double lng, Instant timestamp) {}
 
     @GetMapping("/trips/{id}/points")

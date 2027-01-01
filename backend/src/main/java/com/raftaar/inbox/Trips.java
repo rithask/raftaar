@@ -27,6 +27,14 @@ public class Trips {
         this.vehicles = vehicles;
     }
 
+    @Transactional
+    public void changeCategory(Long id, String name) {
+        Trip trip = trips.require(id, "Trip");
+        String category = name == null ? "" : name.strip();
+        if (category.length() > 48) throw new IllegalArgumentException("Use at most 48 characters.");
+        trip.category = category.isEmpty() ? null : category;
+    }
+
     public List<GeoPulseClient.Coordinates> points(Long id) {
         return samples(id).stream().map(GeoPulseClient.Point::coordinates).toList();
     }

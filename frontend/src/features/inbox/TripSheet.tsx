@@ -1,3 +1,4 @@
+import { TripCategory } from './TripCategory'
 import { RoutePreview } from './RoutePreview'
 import type { Position } from './TripMap'
 import { queryOptions, useQuery } from '@tanstack/react-query'
@@ -138,6 +139,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           <TripStop label="End" place={trip.endPlace} coordinates={end} timestamp={trip.endedAt} />
         </div>
         {children}
+        <TripCategory trip={trip} />
         </>}
       </div>
     </BottomSheet>
