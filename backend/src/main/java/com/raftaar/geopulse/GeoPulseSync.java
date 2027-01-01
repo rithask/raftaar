@@ -167,8 +167,9 @@ public class GeoPulseSync extends SyncJob {
             suggestions.vehicleForMovement(type).ifPresent(v -> created.suggestedVehicleId = v.id);
             routes.assignIfCertain(created);
             if (created.status == Trip.Status.PENDING && cfg.autoAssign()) {
-                suggestions.onlyVehicleFor(type).ifPresent(v -> {
-                    created.vehicleId = v.id;
+                suggestions.onlyVehicleFor(type).ifPresent(vehicle -> {
+                    created.vehicleId = vehicle.id;
+                    created.automaticMatches = 0;
                     created.status = Trip.Status.ASSIGNED;
                 });
             }
