@@ -422,7 +422,7 @@ export interface ChannelList {
   channels: Channel[]
 }
 
-/** Everything the vehicle page shows, in one request: its tabs are ready before you switch to them. */
+/** Initial vehicle data. Trip history loads separately when its tab opens. */
 export interface VehiclePageData {
   summary: Summary
   /** The last twelve months of fill-ups (up to the newest), newest first; older months are fetched as they're wanted. */
@@ -432,5 +432,4 @@ export interface VehiclePageData {
   reminders: ReminderView[]
   services: ServiceRow[]
   expenses: Expense[]
-  trips: Trip[]
 }

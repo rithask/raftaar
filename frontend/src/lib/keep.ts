@@ -65,7 +65,7 @@ function write(client: QueryClient) {
   const me = client.getQueryData<{ username: string | null }>(keys.me)
   if (!me?.username) return forgetKept()
   const vehiclePages = new Set(client.getQueryCache().findAll({ queryKey: keys.vehiclePages })
-    .filter((query) => query.state.status === 'success')
+    .filter((query) => query.state.status === 'success' && query.queryKey.length === 2)
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
     .slice(0, VEHICLE_PAGES))
   const keep = (query: Query) => query.state.status === 'success' && KEPT.has(query.queryKey[0])

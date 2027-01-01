@@ -1,24 +1,29 @@
 import { Path } from '@phosphor-icons/react'
-import { motion } from 'motion/react'
+import { useTripHistory } from '../useTripHistory'
 import { dateTime, km } from '@/lib/format'
 import { tripPlaces } from '@/lib/trips'
 import { type Trip } from '@/lib/types'
 import { useSave } from '@/lib/useSave'
-import { Button, EmptyState, IconBadge, List, listItem, RowMeta, Section } from '@/ui'
+import { Button, EmptyState, ErrorText, IconBadge, List, ListSkeleton, RowMeta, Section } from '@/ui'
 import { refresh } from '@/lib/queries'
 import { inboxRequests } from '@/features/inbox/inboxRequests'
 
-export function TripsTab({ trips }: { trips: Trip[] }) {
+export function TripsTab({ vehicleId }: { vehicleId: number }) {
+  const history = useTripHistory(vehicleId)
   const unassign = useSave((trip: Trip) => inboxRequests.unassignTrips([trip.id]), {
     refresh: refresh.inbox, done: 'Moved back to Inbox', undo: (_, trip) => inboxRequests.assignTrips([trip.id], trip.vehicleId),
   })
-  if (!trips.length) return <EmptyState icon={<Path size={40} />} title="No trips">Trips you assign to this vehicle in the Inbox show up here.</EmptyState>
-  const total = trips.reduce((t, x) => t + x.distanceM, 0) / 1000
+  if (history.isPending) return <ListSkeleton />
+  if (!history.data) return <ErrorText error={history.error} />
+  const trips = history.data.pages.flatMap(month => month.items)
+  const totals = history.data.pages[0].totals
+  if (!trips.length || !totals) return <EmptyState icon={<Path size={40} />} title="No trips">Trips you assign to this vehicle in the Inbox show up here.</EmptyState>
+  const totalKilometres = (totals.distanceMeters ?? 0) / 1000
   return (
-    <Section title="Trips" meta={`${trips.length} · ≈ ${km(total)}`}>
+    <Section title="Trips" meta={`${totals.tripCount} · ≈ ${km(totalKilometres)}`}>
       <List>
         {trips.map((trip) => (
-          <motion.div variants={listItem} key={trip.id} className="flex items-center gap-3 px-4 py-3">
+          <div key={trip.id} className="flex items-center gap-3 px-4 py-3">
             <IconBadge tone="emerald"><Path size={18} /></IconBadge>
             <div className="min-w-0 flex-1">
               {/* where it went is the title when GeoPulse named its places; when it was, otherwise */}
@@ -29,9 +34,13 @@ export function TripsTab({ trips }: { trips: Trip[] }) {
               </RowMeta>
             </div>
             <Button variant="ghost" className="shrink-0 !px-2.5 !py-1 text-xs" busy={unassign.isPending && unassign.variables.id === trip.id} onClick={() => unassign.mutate(trip)}>Remove</Button>
-          </motion.div>
+          </div>
         ))}
       </List>
+      <ErrorText error={unassign.error ?? history.error} />
+      {history.hasNextPage && (
+        <Button busy={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>Show earlier month</Button>
+      )}
     </Section>
   )
 }

@@ -40,7 +40,7 @@ export function VehiclePage() {
 
   if (page.isLoading) return <Loading />
   if (page.error) return <ErrorText error={page.error} />
-  const { summary, fuel, fuelCount, reminders, services, expenses, trips } = page.data!
+  const { summary, fuel, fuelCount, reminders, services, expenses } = page.data!
   const vehicle = summary.vehicle
   const currentKm = summary.odometer.estimated ?? summary.odometer.known
   const activeVehicles = (vehicles.data ?? [vehicle]).filter((x) => !x.archived || x.id === vehicle.id)
@@ -127,7 +127,7 @@ export function VehiclePage() {
             content: <PapersSection docs={docs} onOpen={(paper) => setOpen({ kind: 'doc', d: paper })} onRenew={(paper) => setOpen({ kind: 'doc', d: paper, renewing: true })} onAdd={() => setOpen({ kind: 'doc' })} />,
           },
           { value: 'spend', label: 'Spend', content: <SpendTab summary={summary} expenses={expenses} onOpen={(expense) => setOpen({ kind: 'expense', e: expense })} onAdd={() => setOpen({ kind: 'expense' })} /> },
-          { value: 'trips', label: 'Trips', content: <TripsTab trips={trips} /> },
+          { value: 'trips', label: 'Trips', lazy: true, content: <TripsTab vehicleId={id} /> },
         ]} />
       </div>
       </div>
