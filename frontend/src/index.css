@@ -101,3 +101,22 @@ input, select, textarea {
     transition-duration: 1ms !important;
   }
 }
+
+/* Low-specificity defaults keep specialized controls and map gestures in charge. */
+@layer base {
+  :where(button:enabled, a[href], summary, [role='switch']) {
+    cursor: pointer;
+    transition: background-color 120ms, opacity 120ms, scale 120ms;
+  }
+
+  :where(button:enabled, a[href], summary, [role='switch']):active {
+    opacity: 0.78;
+    transition-duration: 70ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button:enabled, a[href], summary, [role='switch']):active {
+      scale: 0.98;
+    }
+  }
+}
