@@ -1,5 +1,5 @@
 import { Bell, Check, Wrench } from '@phosphor-icons/react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { date, dayOf, km, money, today } from '@/lib/format'
@@ -26,6 +26,39 @@ export function DueSoonest({ status: st }: { status: ReminderView['status'] }) {
       <div className={cx('text-sm font-semibold', color)}>{kmLine ?? dayLine}</div>
       {below && <div className="mt-0.5 text-[13px] text-stone-500">{below}</div>}
     </div>
+  )
+}
+
+function CompletionConfirmation({ reminder, odometer, saving, onCancel, onConfirm }: {
+  reminder: ReminderView['reminder']
+  odometer: number | null
+  saving: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const isPresent = useIsPresent()
+  const recurring = reminder.intervalKm || reminder.intervalMonths
+
+  return (
+    <motion.div
+      inert={!isPresent || saving}
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={softSpring}
+      className="overflow-hidden"
+    >
+      <div className="flex flex-wrap items-center gap-2 bg-accent-soft/60 px-4 py-3 text-sm dark:bg-accent-soft/40">
+        <span className="min-w-0 flex-1">
+          Done today{odometer != null && <> at <span className="whitespace-nowrap">{km(odometer)}</span></>}?{' '}
+          {recurring ? 'The countdown starts again from there.' : "It'll be marked finished."}
+        </span>
+        <Button variant="ghost" className="!px-3 !py-1.5" onClick={onCancel}>Cancel</Button>
+        <Button variant="primary" className="!px-3 !py-1.5" busy={saving} onClick={onConfirm}>
+          <Check size={14} /> Yes, done
+        </Button>
+      </div>
+    </motion.div>
   )
 }
 
@@ -77,15 +110,13 @@ export function RemindersSection({ vehicleId, reminders, odometer, retired, onOp
               </div>
               <AnimatePresence initial={false}>
                 {!completing(reminderView) && asking === reminderView.reminder.id && (
-                  <motion.div key="ask" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={softSpring} className="overflow-hidden">
-                    <div className="flex flex-wrap items-center gap-2 bg-accent-soft/60 px-4 py-3 text-sm dark:bg-accent-soft/40">
-                      <span className="min-w-0 flex-1">
-                        Done today{atKm != null && <> at <span className="whitespace-nowrap">{km(atKm)}</span></>}? {reminderView.reminder.intervalKm || reminderView.reminder.intervalMonths ? 'The countdown starts again from there.' : "It'll be marked finished."}
-                      </span>
-                      <Button variant="ghost" className="!px-3 !py-1.5" onClick={() => setAsking(null)}>Cancel</Button>
-                      <Button variant="primary" className="!px-3 !py-1.5" busy={done.isPending} onClick={() => done.mutate(reminderView)}><Check size={14} /> Yes, done</Button>
-                    </div>
-                  </motion.div>
+                  <CompletionConfirmation
+                    reminder={reminderView.reminder}
+                    odometer={atKm}
+                    saving={done.isPending}
+                    onCancel={() => setAsking(null)}
+                    onConfirm={() => done.mutate(reminderView)}
+                  />
                 )}
               </AnimatePresence>
               {done.error && done.variables?.reminder.id === reminderView.reminder.id && <div className="px-4 pb-3"><ErrorText error={done.error} /></div>}
