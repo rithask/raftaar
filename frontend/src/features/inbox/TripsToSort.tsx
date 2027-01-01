@@ -1,4 +1,4 @@
-import { Check, Path } from '@phosphor-icons/react'
+import { CaretRight, Check, MapTrifold } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { refresh } from '@/lib/queries'
@@ -6,7 +6,8 @@ import { type Trip, type Vehicle } from '@/lib/types'
 import { useSave } from '@/lib/useSave'
 import { vehicleNames } from '@/lib/vehicles'
 import { KindIcon } from '@/features/vehicle/VehicleArt'
-import { Button, Card, Chip, ErrorText, popSpring, Section, softSpring } from '@/ui'
+import { Button, Card, Chip, ErrorText, popSpring, Section, Spinner, softSpring } from '@/ui'
+import { loadTripMap, TripSheet } from './TripSheet'
 import { byDay } from './byDay'
 import { cardMotion } from './cardMotion'
 import { inboxRequests } from './inboxRequests'
@@ -14,21 +15,47 @@ import { tripPlaces, tripTitle, tripWhen } from '@/lib/trips'
 
 const MODE: Record<string, string> = { CAR: 'Car', MOTORCYCLE: 'Motorcycle', UNKNOWN: 'Unknown mode' }
 
+function movementLabel(trip: Trip) {
+  return MODE[trip.movementType ?? 'UNKNOWN'] ?? 'Unknown mode'
+}
+
 /** Trips by day. Tap a vehicle on a trip, or pick several and put them all on one vehicle. */
 export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehicle[] }) {
+  const [preview, setPreview] = useState<Trip | null>(null)
   const [picked, setPicked] = useState<number[]>([])
   const vehicleName = vehicleNames(vehicles)
   const assign = useSave(
     (assignment: { ids: number[]; vehicleId: number | null }) => inboxRequests.assignTrips(assignment.ids, assignment.vehicleId).then(() => assignment),
     {
       refresh: refresh.inbox,
-      onDone: () => setPicked([]),
+      onDone: () => { setPicked([]); setPreview(null) },
       done: ({ ids, vehicleId }) => `${ids.length === 1 ? 'Trip' : `${ids.length} trips`} ${vehicleId ? `added to ${vehicleName(vehicleId)}` : 'marked not mine'}`,
       undo: ({ ids }) => inboxRequests.unassignTrips(ids),
     },
   )
   const days = useMemo(() => byDay(trips, (trip) => trip.startedAt), [trips])
   const toggle = (id: number) => setPicked((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
+
+  function prepareMap() {
+    void loadTripMap().catch(() => { /* The sheet shows a retry if loading fails. */ })
+  }
+
+  function assignmentOptions(trip: Trip) {
+    if (assign.isPending && assign.variables?.ids.includes(trip.id)) {
+      return <span role="status" className="flex items-center gap-2 py-1.5 text-sm"><Spinner /> Saving trip…</span>
+    }
+    const assignTrip = (vehicleId: number | null) => !assign.isPending && assign.mutate({ ids: [trip.id], vehicleId })
+    return (
+      <>
+        {vehicles.map((vehicle) => (
+          <Chip key={vehicle.id} onClick={() => assignTrip(vehicle.id)} className={trip.suggestedVehicleId === vehicle.id ? '!bg-accent-soft !ring-accent-strong/40' : ''}>
+            <KindIcon kind={vehicle.kind} size={14} /> {vehicle.name}
+          </Chip>
+        ))}
+        <Chip onClick={() => assignTrip(null)} className="text-stone-500">Not mine</Chip>
+      </>
+    )
+  }
 
   return (
     <Section title="Trips to sort" meta={String(trips.length)} className="!space-y-3"
@@ -74,23 +101,22 @@ export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehi
                   </AnimatePresence>
                   </span>
                 </button>
-                <Path size={18} className="text-stone-400" />
-                <div className="min-w-0 flex-1">
-                  <div className="num truncate text-sm font-medium">{tripTitle(trip)}</div>
-                  <div className="num truncate text-xs text-stone-500">
-                    {/* with its places as the title, when it was moves to this line */}
-                    {[tripPlaces(trip) ? tripWhen(trip) : null, MODE[trip.movementType ?? 'UNKNOWN'] ?? 'Unknown mode'].filter(Boolean).join(' · ')}
+                <button className="group -my-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1 text-left transition hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-accent-strong active:scale-[0.98] active:bg-accent-soft dark:hover:bg-stone-800 dark:active:bg-accent-soft"
+                  onPointerEnter={prepareMap} onFocus={prepareMap} aria-haspopup="dialog" onClick={() => setPreview(trip)}>
+                  <span className="rounded-lg bg-accent-soft p-2 text-accent-strong"><MapTrifold size={18} weight="duotone" /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="num truncate text-sm font-medium">{tripTitle(trip)}</div>
+                    <div className="num truncate text-xs text-stone-500">
+                      {/* with its places as the title, when it was moves to this line */}
+                      {[tripPlaces(trip) ? tripWhen(trip) : null, movementLabel(trip)].filter(Boolean).join(' · ')}
+                    </div>
                   </div>
-                </div>
+                  <CaretRight size={16} className="shrink-0 text-stone-400 transition group-hover:translate-x-0.5 group-hover:text-accent-strong" />
+                </button>
               </div>
               {picked.length === 0 && (
                 <div className="mt-2 flex flex-wrap gap-2 pl-9">
-                  {vehicles.map((vehicle) => (
-                    <Chip key={vehicle.id} onClick={() => assign.mutate({ ids: [trip.id], vehicleId: vehicle.id })} className={trip.suggestedVehicleId === vehicle.id ? '!bg-accent-soft !ring-accent-strong/40' : ''}>
-                      <KindIcon kind={vehicle.kind} size={14} /> {vehicle.name}
-                    </Chip>
-                  ))}
-                  <Chip onClick={() => assign.mutate({ ids: [trip.id], vehicleId: null })} className="text-stone-500">Not mine</Chip>
+                  {assignmentOptions(trip)}
                 </div>
               )}
             </Card>
@@ -99,6 +125,19 @@ export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehi
           </AnimatePresence>
         </div>
       ))}
+      <AnimatePresence>
+        {preview && (
+          <TripSheet key={preview.id} trip={preview} movement={movementLabel(preview)} onClose={() => setPreview(null)}>
+            {picked.length === 0 && (
+              <footer className="border-t border-stone-200 pt-4 dark:border-stone-800">
+                <p className="mb-2.5 text-xs font-medium text-stone-500">Assign trip</p>
+                <div className="flex flex-wrap gap-2">{assignmentOptions(preview)}</div>
+              </footer>
+            )}
+            <ErrorText error={assign.error} />
+          </TripSheet>
+        )}
+      </AnimatePresence>
     </Section>
   )
 }
