@@ -53,7 +53,12 @@ public class Inbox {
         var pending = suggestions.findByStatusOrderByOccurredAtDesc(Suggestion.Status.PENDING).stream()
                 .map(suggestion -> view(suggestion, odometers)).toList();
         var issues = fills.findBySourceIssueIsNotNullOrderByIdAsc();
-        return new Overview(trips.findByStatusOrderByStartedAtDesc(Trip.Status.PENDING), pending, issues);
+        var waiting = trips.findByStatusOrderByStartedAtDesc(Trip.Status.PENDING);
+        if (!waiting.isEmpty()) {
+            var routes = new RouteSuggestions(trips.recentAssignments(Limit.of(500)));
+            waiting.forEach(routes::suggest);
+        }
+        return new Overview(waiting, pending, issues);
     }
 
     private Optional<BigDecimal> odometer(Long vehicleId) {

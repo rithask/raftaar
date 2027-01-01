@@ -241,6 +241,7 @@ export interface Garage {
 }
 
 export interface Trip {
+  routeMatches?: number
   id: number
   geopulseId: number | null
   startLat: number | null

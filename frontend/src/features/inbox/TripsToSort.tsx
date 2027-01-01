@@ -77,6 +77,7 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
         {vehicles.map((vehicle) => (
           <Chip key={vehicle.id} onClick={() => assignTrip(vehicle.id)} className={trip.suggestedVehicleId === vehicle.id ? '!bg-accent-soft !ring-accent-strong/40' : ''}>
             <KindIcon kind={vehicle.kind} size={14} /> {vehicle.name}
+            {trip.suggestedVehicleId === vehicle.id && !!trip.routeMatches && <span className="text-xs">· {trip.routeMatches} similar trips</span>}
           </Chip>
         ))}
         <Chip onClick={() => assignTrip(null)} className="text-stone-500">Not mine</Chip>

@@ -38,6 +38,13 @@ public interface TripRepo extends EntityRepo<Trip> {
 
     boolean existsByVehicleIdAndStartedAtBefore(Long vehicleId, Instant before);
 
+    @Query("""
+            select trip from Trip trip join Vehicle vehicle on vehicle.id = trip.vehicleId
+            where vehicle.archived = false and trip.status = 'ASSIGNED' and trip.startLat is not null
+            order by trip.startedAt desc
+            """)
+    List<Trip> recentAssignments(Limit limit);
+
     Optional<Trip> findByGeopulseId(Long id);
     List<Trip> findByStatusOrderByStartedAtDesc(Trip.Status status);
     List<Trip> findByVehicleIdOrderByStartedAtDesc(Long vehicleId);
