@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { api } from '@/lib/api'
 import { dateTime, n2 } from '@/lib/format'
-import { TripDialog } from './TripDialog'
+import { BottomSheet } from '@/ui/BottomSheet'
 import type { Trip } from '@/lib/types'
 import { Spinner, cx } from '@/ui'
 import { X, Path, DotsThreeOutline } from '@phosphor-icons/react'
@@ -79,7 +79,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
   const title = origin && destination && origin !== destination ? `${origin} → ${destination}` : 'Trip details'
   const hasCoordinates = start || end || points.data?.length
   return (
-    <TripDialog onClose={onClose}>
+    <BottomSheet label={title} onClose={onClose}>
       <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -119,6 +119,6 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
         </div>
         {children}
       </div>
-    </TripDialog>
+    </BottomSheet>
   )
 }
