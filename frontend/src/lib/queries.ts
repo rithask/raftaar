@@ -1,3 +1,5 @@
+import { useRecordPreview } from './pendingChanges'
+import { previewGarage, previewPapers, previewVehicle } from './recordPreview'
 import { queryOptions, useInfiniteQuery, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { api } from './api'
@@ -59,12 +61,24 @@ export const garageQuery = queryOptions({ queryKey: keys.garage, queryFn: ({ sig
 export const vehiclePageQuery = (vehicleId: number) =>
   queryOptions({ queryKey: keys.vehiclePage(vehicleId), queryFn: ({ signal }) => api<VehiclePageData>(`/vehicles/${vehicleId}/page`, { signal }) })
 
-export const useGarage = () => useQuery(garageQuery)
+export function useGarage() {
+  const query = useQuery(garageQuery)
+  const data = useRecordPreview(query.data, previewGarage)
+  return { ...query, data }
+}
 export const useVehicles = () => useQuery({ queryKey: keys.vehicles, queryFn: ({ signal }) => api<Vehicle[]>('/vehicles', { signal }) })
-export const useVehiclePage = (vehicleId: number) => useQuery(vehiclePageQuery(vehicleId))
+export function useVehiclePage(vehicleId: number) {
+  const query = useQuery(vehiclePageQuery(vehicleId))
+  const data = useRecordPreview(query.data, previewVehicle)
+  return { ...query, data }
+}
 export const useOdometerHistory = (vehicleId: number) =>
   useQuery({ queryKey: keys.odometerHistory(vehicleId), queryFn: ({ signal }) => api<OdometerReading[]>(`/vehicles/${vehicleId}/odometer`, { signal }) })
-export const useDocuments = () => useQuery({ queryKey: keys.documents, queryFn: ({ signal }) => api<DocView[]>('/documents', { signal }) })
+export function useDocuments() {
+  const query = useQuery({ queryKey: keys.documents, queryFn: ({ signal }) => api<DocView[]>('/documents', { signal }) })
+  const data = useRecordPreview(query.data, previewPapers)
+  return { ...query, data }
+}
 export const useInbox = () => useQuery({ queryKey: keys.inbox, queryFn: ({ signal }) => api<Inbox>('/inbox', { signal }) })
 /** Records matching {@code words} (2 letters or more), keeping the last results on screen while the next arrive. */
 export const useSearch = (words: string) =>

@@ -1,4 +1,5 @@
-import { optimisticMutationKey } from './pendingChanges'
+import type { RecordPreview } from './recordPreview'
+import { optimisticMutationKey, recordMutationKey } from './pendingChanges'
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast, undoToast } from '@/ui'
 
@@ -12,8 +13,9 @@ import { toast, undoToast } from '@/ui'
  */
 export function useSave<Input, Result = unknown>(
   save: (input: Input) => Promise<Result>,
-  { refresh, onDone, done, undo, canUndo = () => true, pendingChanges }: {
+  { refresh, onDone, done, undo, canUndo = () => true, pendingChanges, previewRecord }: {
     refresh: readonly QueryKey[]
+    previewRecord?: () => RecordPreview | undefined
     pendingChanges?: (input: Input) => string[]
     onDone?: (result: Result) => void
     done?: string | ((result: Result, input: Input) => string | Failed)
@@ -36,8 +38,8 @@ export function useSave<Input, Result = unknown>(
 
   return useMutation({
     mutationFn: save,
-    mutationKey: pendingChanges ? optimisticMutationKey : undefined,
-    onMutate: pendingChanges,
+    mutationKey: previewRecord ? recordMutationKey : pendingChanges ? optimisticMutationKey : undefined,
+    onMutate: (input: Input) => previewRecord ? previewRecord() : pendingChanges?.(input),
     onError: error => {
       if (pendingChanges) toast(error instanceof Error ? error.message : 'Could not save changes', 'bad')
     },
