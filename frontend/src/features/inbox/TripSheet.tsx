@@ -7,7 +7,7 @@ import { dateTime, n2 } from '@/lib/format'
 import { BottomSheet } from '@/ui/BottomSheet'
 import type { Trip } from '@/lib/types'
 import { Spinner, cx } from '@/ui'
-import { X, Path, DotsThreeOutline } from '@phosphor-icons/react'
+import { CornersOut, CornersIn, X, Path, DotsThreeOutline } from '@phosphor-icons/react'
 import { readPointVisibility, savePointVisibility } from '@/lib/mapSettings'
 import { ErrorBoundary } from '@/ui/ErrorBoundary'
 
@@ -67,6 +67,7 @@ interface TripSheetProperties {
 }
 
 export function TripSheet({ trip, movement, onClose, children }: TripSheetProperties) {
+  const [expanded, setExpanded] = useState(false)
   const [showPoints, setShowPoints] = useState(readPointVisibility)
   function changeVisibility(visible: boolean) {
     setShowPoints(visible)
@@ -92,9 +93,9 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
   const title = origin && destination && origin !== destination ? `${origin} → ${destination}` : 'Trip details'
   const hasCoordinates = start || end || track?.length
   return (
-    <BottomSheet label={title} onClose={onClose}>
-      <div className="space-y-4 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
-        <header className="flex items-start justify-between gap-3">
+    <BottomSheet label={title} expanded={expanded} onClose={onClose}>
+      <div className={expanded ? '' : "space-y-4 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5"}>
+        <header hidden={expanded} className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="trip-heading" className="truncate text-lg font-semibold tracking-tight">{title}</h2>
             <p className="num mt-1 flex items-center gap-2 text-stone-500">
@@ -103,14 +104,20 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           </div>
           <button aria-label="Close trip" className="rounded-full bg-stone-100 p-2.5 transition hover:bg-stone-200 active:scale-90 dark:bg-stone-800 dark:hover:bg-stone-700" onClick={onClose}><X size={18} /></button>
         </header>
-        <div className="relative isolate grid h-[clamp(13rem,39dvh,24rem)] place-items-center overflow-hidden rounded-2xl bg-stone-100 dark:bg-stone-800">
+        <div className={cx('relative isolate grid place-items-center overflow-hidden bg-stone-100 dark:bg-stone-800',
+          expanded ? 'h-dvh' : 'h-[clamp(13rem,39dvh,24rem)] rounded-2xl')}>
           <ErrorBoundary fallback="section">
             <Suspense fallback={<RoutePreview points={track} />}>
               {hasCoordinates ? <TripMap start={start} end={end} points={track} timestamps={points.data?.timestamps} showPoints={showPoints} /> :
                 points.isPending ? <Spinner /> : <p>No coordinates available</p>}
             </Suspense>
           </ErrorBoundary>
+          <button aria-label={expanded ? 'Exit full screen' : 'Full screen map'} onClick={() => setExpanded(!expanded)}
+            className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 rounded-xl bg-white p-2.5 text-stone-900 shadow-md">
+            {expanded ? <CornersIn size={18} /> : <CornersOut size={18} />}
+          </button>
         </div>
+        {!expanded && <>
         <div className="flex items-center justify-between gap-2">
           <div role="status" className="flex items-center gap-2 text-xs text-stone-500">
             {points.isFetching ? <><Spinner /> Loading route…</> : points.isError ?
@@ -131,6 +138,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           <TripStop label="End" place={trip.endPlace} coordinates={end} timestamp={trip.endedAt} />
         </div>
         {children}
+        </>}
       </div>
     </BottomSheet>
   )

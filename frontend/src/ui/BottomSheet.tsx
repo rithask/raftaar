@@ -8,6 +8,7 @@ import { useSheetHistory } from './useSheetHistory'
 
 interface BottomSheetProperties {
   label: string
+  expanded?: boolean
   form?: boolean
   saving?: boolean
   children: ReactNode
@@ -15,7 +16,7 @@ interface BottomSheetProperties {
 }
 
 /** Keep the native focus trap until both the sheet and its backdrop finish leaving. */
-export function BottomSheet({ label, form, saving, children, onClose }: BottomSheetProperties) {
+export function BottomSheet({ label, form, expanded, saving, children, onClose }: BottomSheetProperties) {
   useSheetHistory(onClose)
   const dialog = useRef<HTMLDialogElement>(null)
   const isPresent = useIsPresent()
@@ -63,10 +64,10 @@ export function BottomSheet({ label, form, saving, children, onClose }: BottomSh
         animate={saving ? hiddenPanel : { y: compact ? '0%' : '0px', opacity: 1 }}
         transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
         exit={{ ...hiddenPanel, transition: { duration: reducedMotion ? 0 : 0.2, ease: easeOut } }}
-        className={`relative w-full ${form ? 'max-w-lg' : 'max-w-xl text-sm'}`}
+        className={`relative w-full ${expanded ? 'text-sm' : form ? 'max-w-lg' : 'max-w-xl text-sm'}`}
       >
-        <motion.div style={{ y: drag.offset }} className="max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-stone-900">
-          <div aria-hidden className="sticky top-0 z-10 grid h-7 touch-none select-none place-items-center bg-white sm:hidden dark:bg-stone-900" {...drag.handlers}>
+        <motion.div style={{ y: drag.offset }} className={expanded ? "h-dvh overflow-hidden" : "max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-stone-900"}>
+          <div hidden={expanded} aria-hidden className="sticky top-0 z-10 grid h-7 touch-none select-none place-items-center bg-white sm:hidden dark:bg-stone-900" {...drag.handlers}>
             <span className="h-1 w-10 rounded-full bg-stone-300 dark:bg-stone-600" />
           </div>
           {children}

@@ -61,6 +61,13 @@ export default function TripMap(properties: TripMapProperties) {
   const [loading, setLoading] = useState(true)
   const [failure, setFailure] = useState('')
 
+  useEffect(() => {
+    if (!map) return
+    const observer = new ResizeObserver(() => map.resize())
+    observer.observe(container.current!)
+    return () => observer.disconnect()
+  }, [map])
+
   // Start fetching the basemap while GeoPulse is still returning samples.
   useEffect(() => {
     let session: ReturnType<typeof acquireMap>
