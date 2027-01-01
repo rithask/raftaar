@@ -1,5 +1,5 @@
 import { Trash, X } from '@phosphor-icons/react'
-import { motion } from 'motion/react'
+import { motion, useIsPresent } from 'motion/react'
 import type { ReactNode } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { Button } from './Button'
@@ -37,9 +37,10 @@ export function FormScreen({
   /** On phones, a full-width Save at the bottom, in reach of the thumb, instead of the one in the corner. */
   saveAtBottom?: boolean
 }) {
+  const isPresent = useIsPresent()
   if (!open) return null
   return (
-    <BottomSheet label={title} onClose={onClose} form>
+    <BottomSheet label={title} onClose={onClose} form saving={saving && isPresent}>
       <form
         onSubmit={(e) => {
           e.preventDefault()

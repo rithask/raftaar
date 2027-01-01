@@ -1,6 +1,7 @@
 import { motion, useIsPresent, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Spinner } from './Button'
 import { easeOut } from './motion'
 import { useSheetDrag } from './useSheetDrag'
 import { useSheetHistory } from './useSheetHistory'
@@ -8,12 +9,13 @@ import { useSheetHistory } from './useSheetHistory'
 interface BottomSheetProperties {
   label: string
   form?: boolean
+  saving?: boolean
   children: ReactNode
   onClose: () => void
 }
 
 /** Keep the native focus trap until both the sheet and its backdrop finish leaving. */
-export function BottomSheet({ label, form, children, onClose }: BottomSheetProperties) {
+export function BottomSheet({ label, form, saving, children, onClose }: BottomSheetProperties) {
   useSheetHistory(onClose)
   const dialog = useRef<HTMLDialogElement>(null)
   const isPresent = useIsPresent()
@@ -40,7 +42,7 @@ export function BottomSheet({ label, form, children, onClose }: BottomSheetPrope
       aria-label={label}
       onCancel={event => {
         event.preventDefault()
-        onClose()
+        if (!saving) onClose()
       }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-clip bg-transparent p-0 text-inherit backdrop:bg-transparent open:grid open:items-end open:justify-items-center sm:open:items-center"
     >
@@ -48,17 +50,17 @@ export function BottomSheet({ label, form, children, onClose }: BottomSheetPrope
         aria-hidden
         className="absolute inset-0"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
+        animate={{ opacity: saving ? 0 : 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: reducedMotion ? 0 : 0.2, ease: 'easeOut' }}
-        onClick={onClose}
+        onClick={saving ? undefined : onClose}
       >
         <motion.div className="size-full bg-stone-950/30 backdrop-blur-[6px] dark:bg-black/45" style={{ opacity: drag.backdropOpacity }} />
       </motion.div>
       <motion.div
-        inert={!isPresent}
+        inert={!isPresent || saving}
         initial={reducedMotion ? false : hiddenPanel}
-        animate={{ y: compact ? '0%' : '0px', opacity: 1 }}
+        animate={saving ? hiddenPanel : { y: compact ? '0%' : '0px', opacity: 1 }}
         transition={{ duration: reducedMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
         exit={{ ...hiddenPanel, transition: { duration: reducedMotion ? 0 : 0.2, ease: easeOut } }}
         className={`relative w-full ${form ? 'max-w-lg' : 'max-w-xl text-sm'}`}
@@ -70,6 +72,11 @@ export function BottomSheet({ label, form, children, onClose }: BottomSheetPrope
           {children}
         </motion.div>
       </motion.div>
+      {saving && (
+        <div role="status" className="absolute bottom-24 flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm text-on-accent shadow-lg">
+          <Spinner /> Saving…
+        </div>
+      )}
     </dialog>,
     document.body,
   )
