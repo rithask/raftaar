@@ -9,6 +9,9 @@
  * - stone: Tailwind's grey scale, re-tuned to neutral graphite so every surface, border and caption matches
  */
 @theme {
+  --color-panel: #ffffff;
+  --color-caption: #52525b;
+  --color-divider: #e4e4e7;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-accent: #18181b;
@@ -32,6 +35,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --color-panel: #18181b;
+    --color-caption: #b5b5bf;
+    --color-divider: #34343b;
     --color-accent: #f4f4f5;
     --color-accent-hover: #dcdce0;
     --color-on-accent: #0b0b0d;
