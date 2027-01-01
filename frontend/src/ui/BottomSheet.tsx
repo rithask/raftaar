@@ -48,14 +48,14 @@ export function BottomSheet({ label, form, saving, children, onClose }: BottomSh
     >
       <motion.div
         aria-hidden
-        className="absolute inset-0"
+        className="absolute inset-0 backdrop-blur-[6px]"
         initial={{ opacity: 0 }}
         animate={{ opacity: saving ? 0 : 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: reducedMotion ? 0 : 0.2, ease: 'easeOut' }}
         onClick={saving ? undefined : onClose}
       >
-        <motion.div className="size-full bg-stone-950/30 backdrop-blur-[6px] dark:bg-black/45" style={{ opacity: drag.backdropOpacity }} />
+        <motion.div className="size-full bg-stone-950/30 dark:bg-black/45" style={{ opacity: drag.backdropOpacity }} />
       </motion.div>
       <motion.div
         inert={!isPresent || saving}
