@@ -1,3 +1,4 @@
+import { MaintenanceForecast } from './Forecasts'
 import { LoadFailure } from '@/ui/feedback'
 import { Scroll, Wrench } from '@phosphor-icons/react'
 import { AnimatePresence } from 'motion/react'
@@ -118,6 +119,7 @@ export function VehiclePage() {
             value: 'upkeep', label: 'Upkeep', dot: worst(due.some((reminderView) => reminderView.status.state === 'OVERDUE'), due.length > 0),
             content: (
               <>
+                <MaintenanceForecast summary={summary} />
                 <RemindersSection vehicleId={id} reminders={reminders} odometer={currentKm} retired={retired} onOpen={(reminderView) => setOpen({ kind: 'reminder', reminderView })} onAdd={() => setOpen({ kind: 'reminder' })} />
                 <ServicesSection services={services} onOpen={(service) => setOpen({ kind: 'service', row: service })} onAdd={() => setOpen({ kind: 'service' })} />
               </>
