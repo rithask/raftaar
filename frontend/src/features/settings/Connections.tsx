@@ -1,3 +1,4 @@
+import { SyncHistory } from './SyncHistory'
 import { ArrowsClockwise, Bell, CheckCircle, MapPin, Path, Wallet, XCircle } from '@phosphor-icons/react'
 import { type ReactNode } from 'react'
 import { api } from '@/lib/api'
@@ -53,6 +54,7 @@ export function Connections() {
         )
       })}
       <ErrorText error={run.error} />
+      <SyncHistory retry={name => run.mutate(name)} running={run.isPending} />
     </section>
   )
 }

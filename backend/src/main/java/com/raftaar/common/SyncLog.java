@@ -3,6 +3,8 @@ package com.raftaar.common;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.List;
 
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,7 +20,10 @@ public class SyncLog {
     private final Settings settings;
     private final ConcurrentHashMap<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
-    public SyncLog(Settings settings) {
+    private final JdbcTemplate database;
+
+    public SyncLog(Settings settings, JdbcTemplate database) {
+        this.database = database;
         this.settings = settings;
     }
 
@@ -42,6 +47,7 @@ public class SyncLog {
             settings.set(name + ".lastRun", Instant.now());
             settings.set(name + ".lastResult", result);
             settings.set(name + ".lastError", null);
+            remember(name, true, result);
             return result;
         } catch (Exception e) {
             Failures.log(log, title, e);
@@ -50,10 +56,28 @@ public class SyncLog {
             settings.set(name + ".lastRun", Instant.now());
             settings.set(name + ".lastError", msg);
             settings.set(name + ".lastErrorAt", Instant.now());
+            remember(name, false, msg);
             throw new IllegalStateException(msg, e);
         } finally {
             lock.unlock();
         }
+    }
+
+    public record Run(String integration, Instant completedAt, boolean successful, String detail) {}
+
+    private void remember(String name, boolean successful, String detail) {
+        try {
+            database.update("insert into sync_run(integration, successful, detail) values (?, ?, ?)", name, successful, detail);
+            database.update("delete from sync_run where id <= (select max(id) - 200 from sync_run)");
+        } catch (RuntimeException error) {
+            log.warn("Could not retain sync history for {}", name, error);
+        }
+    }
+
+    public List<Run> history() {
+        return database.query("select * from sync_run order by id desc limit 30", (row, index) ->
+                new Run(row.getString("integration"), row.getTimestamp("completed_at").toInstant(),
+                        row.getBoolean("successful"), row.getString("detail")));
     }
 
     public Status status(String name) {
