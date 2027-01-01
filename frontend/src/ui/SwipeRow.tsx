@@ -25,7 +25,7 @@ export function SwipeRow({ enabled = true, action, onSwipe, rightSwipe, children
   const dragged = useRef(false)
   if (!enabled) return <>{children}</>
   return (
-    <div className="relative overflow-hidden" data-own-swipe>
+    <div className={rightSwipe ? 'relative overflow-hidden rounded-2xl shadow-sm' : 'relative overflow-hidden'} data-own-swipe>
       {rightSwipe && (
         <motion.div aria-hidden style={{ opacity: rightReveal }}
           className="absolute inset-0 flex items-center bg-accent px-4 text-sm font-semibold text-on-accent">
