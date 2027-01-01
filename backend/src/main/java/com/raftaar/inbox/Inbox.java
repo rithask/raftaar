@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Optional;
 import java.util.Collection;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -47,14 +49,21 @@ public class Inbox {
     public record Overview(List<Trip> trips, List<SuggestionView> suggestions, List<FuelEntry> issues) {}
 
     public Overview overview() {
-        var pending = suggestions.findByStatusOrderByOccurredAtDesc(Suggestion.Status.PENDING).stream().map(this::view).toList();
+        var odometers = new HashMap<Long, Optional<BigDecimal>>();
+        var pending = suggestions.findByStatusOrderByOccurredAtDesc(Suggestion.Status.PENDING).stream()
+                .map(suggestion -> view(suggestion, odometers)).toList();
         var issues = fills.findBySourceIssueIsNotNullOrderByIdAsc();
         return new Overview(trips.findByStatusOrderByStartedAtDesc(Trip.Status.PENDING), pending, issues);
     }
 
-    private SuggestionView view(Suggestion suggestion) {
-        BigDecimal odometer = suggestion.suggestedVehicleId == null ? null : vehicles.findById(suggestion.suggestedVehicleId)
-                .map(stats::odometer).map(reading -> reading.estimated() != null ? reading.estimated() : reading.known()).orElse(null);
+    private Optional<BigDecimal> odometer(Long vehicleId) {
+        return vehicles.findById(vehicleId).map(stats::odometer)
+                .map(reading -> reading.estimated() != null ? reading.estimated() : reading.known());
+    }
+
+    private SuggestionView view(Suggestion suggestion, Map<Long, Optional<BigDecimal>> odometers) {
+        BigDecimal odometer = suggestion.suggestedVehicleId == null ? null :
+                odometers.computeIfAbsent(suggestion.suggestedVehicleId, this::odometer).orElse(null);
         BigDecimal volume = suggestion.amount != null && suggestion.suggestedPrice != null && suggestion.suggestedPrice.signum() > 0
                 ? suggestion.amount.divide(suggestion.suggestedPrice, 2, RoundingMode.HALF_UP) : null;
         return new SuggestionView(suggestion, odometer, volume);
