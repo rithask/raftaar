@@ -10,6 +10,15 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 - Open a GeoPulse trip in the Inbox to review its map and details before assigning it.
   Settings → Maps lets you switch from OpenStreetMap to custom raster or vector maps.
 
+- Drag the handle down to close trip details and forms on small screens.
+
+### Changed
+
+- Vehicle trips load one month at a time. Select **Show earlier month** to go further back.
+- Returning to a page restores your position, vehicle tab and search during the session.
+- Trip assignments and record edits appear while saving. Failed saves restore the previous data and keep form drafts.
+- Pages show loading placeholders and respect reduced motion. Opening another trip can reuse the previous map.
+
 ## [0.10.1] - 2026-11-29
 
 ### Changed
