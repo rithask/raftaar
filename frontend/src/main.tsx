@@ -1,3 +1,4 @@
+import '@/lib/appearance'
 import { observePerformance } from '@/lib/performanceMonitor'
 import '@fontsource-variable/inter'
 import './index.css'

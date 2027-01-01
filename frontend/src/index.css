@@ -33,8 +33,10 @@
   --color-stone-950: #0b0b0d;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
     --color-panel: #18181b;
     --color-caption: #b5b5bf;
     --color-divider: #34343b;
@@ -45,11 +47,20 @@
     --color-accent-soft: #172554;
     /* captions and secondary text (text-stone-500) lifted so they stay readable on dark cards: 5.5:1 on stone-900 */
     --color-stone-500: #8e8e96;
-  }
+}
+
+:root[data-accent="Indigo"] { --choice: light-dark(#4338ca, #a5b4fc); }
+:root[data-accent="Teal"] { --choice: light-dark(#0f766e, #5eead4); }
+:root[data-accent="Berry"] { --choice: light-dark(#a21caf, #f0abfc); }
+:root[data-accent]:not([data-accent="Graphite"]) {
+  --color-accent: var(--choice);
+  --color-accent-hover: color-mix(in srgb, var(--choice), var(--color-panel) 10%);
+  --color-accent-strong: var(--choice);
+  --color-accent-soft: color-mix(in srgb, var(--choice) 14%, var(--color-panel));
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   font-feature-settings: 'cv11', 'ss01';
 }
 

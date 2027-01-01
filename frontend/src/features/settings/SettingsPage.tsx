@@ -1,6 +1,7 @@
+import { AppearanceSection } from './AppearanceSection'
 import { Automation } from './Automation'
 import { PerformancePanel } from './PerformancePanel'
-import { Lightning, Gauge, MapTrifold, Bell, CaretLeft, CaretRight, Database, GasPump, LinkSimple, SignOut, UserCircle } from '@phosphor-icons/react'
+import { Palette, Lightning, Gauge, MapTrifold, Bell, CaretLeft, CaretRight, Database, GasPump, LinkSimple, SignOut, UserCircle } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
@@ -14,12 +15,13 @@ import { NotificationsSection } from './Notifications'
 import { Button, cx, IconBadge, List, PageHeader, rowPress } from '@/ui'
 import { keys, useAccount, useChannels, useFuelPrices, useHealth, useIntegrations, usePush } from '@/lib/queries'
 
-type Key = 'automation' | 'performance' | 'maps' | 'connections' | 'notifications' | 'fuel-prices' | 'data' | 'account'
+type Key = 'appearance' | 'automation' | 'performance' | 'maps' | 'connections' | 'notifications' | 'fuel-prices' | 'data' | 'account'
 const SECTIONS: { key: Key; title: string; icon: ReactNode }[] = [
   { key: 'connections', title: 'Connections', icon: <LinkSimple size={20} /> },
   { key: 'notifications', title: 'Notifications', icon: <Bell size={20} /> },
   { key: 'fuel-prices', title: 'Fuel prices', icon: <GasPump size={20} /> },
   { key: 'maps', title: 'Maps', icon: <MapTrifold size={20} /> },
+  { key: 'appearance', title: 'Appearance', icon: <Palette size={20} /> },
   { key: 'automation', title: 'Automation', icon: <Lightning size={20} /> },
   { key: 'performance', title: 'Performance', icon: <Gauge size={20} /> },
   { key: 'data', title: 'Data', icon: <Database size={20} /> },
@@ -53,6 +55,7 @@ export function SettingsPage() {
         {open.key === 'notifications' && <NotificationsSection />}
         {open.key === 'fuel-prices' && <FuelPrices />}
         {open.key === 'maps' && <Maps />}
+        {open.key === 'appearance' && <AppearanceSection />}
         {open.key === 'automation' && <Automation />}
         {open.key === 'performance' && <PerformancePanel />}
         {open.key === 'data' && <DataSection />}
@@ -82,6 +85,7 @@ function SectionList({ active }: { active?: Key }) {
       : [nDevices ? `${nDevices} device${nDevices === 1 ? '' : 's'}` : null, nChannels ? `${nChannels} channel${nChannels === 1 ? '' : 's'}` : null].filter(Boolean).join(', '),
     'fuel-prices': !prices.data ? '' : prices.data.length === 0 ? 'None yet' : prices.data.length === 1 ? '1 state' : `${prices.data.length} prices`,
     maps: 'Trip map tiles',
+    appearance: 'Theme and accent on this device',
     automation: 'Routes and recurring expenses',
     performance: 'Slow requests and frames',
     data: 'Export and import',
