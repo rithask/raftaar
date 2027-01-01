@@ -1,3 +1,4 @@
+import { ServiceTrends } from './ServiceTrends'
 import { FuelTrends } from './FuelTrends'
 import { DrivingPatterns } from './DrivingPatterns'
 import { useQuery } from '@tanstack/react-query'
@@ -71,6 +72,7 @@ export default function ReportsPage() {
           <p className="text-xs text-caption">Projection uses spending across {elapsedMonths} calendar {elapsedMonths === 1 ? 'month' : 'months'}, including partial months and one-off costs.</p>
           <DrivingPatterns trips={trips} />
           <FuelTrends activities={activities} />
+          <ServiceTrends activities={activities} />
         </>}
     </div>
   )
