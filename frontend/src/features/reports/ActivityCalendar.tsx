@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { date, km, money } from '@/lib/format'
 import { Card, cx } from '@/ui'
-import type { Activity } from './ReportsPage'
+import type { Activity } from './activity'
 
 export function ActivityCalendar({ activities }: { activities: Activity[] }) {
   const [selected, select] = useState(activities[activities.length - 1].day)

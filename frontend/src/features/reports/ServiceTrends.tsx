@@ -1,7 +1,7 @@
 import { date, km, money } from '@/lib/format'
 import { Card } from '@/ui'
 import { Distribution } from './Distribution'
-import type { Activity } from './ReportsPage'
+import type { Activity } from './activity'
 
 export function ServiceTrends({ activities }: { activities: Activity[] }) {
   const services = activities.filter(activity => activity.kind === 'Service')

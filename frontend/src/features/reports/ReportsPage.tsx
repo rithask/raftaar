@@ -1,3 +1,4 @@
+import type { Activity } from './activity'
 import { ActivityCalendar } from './ActivityCalendar'
 import { ServiceTrends } from './ServiceTrends'
 import { FuelTrends } from './FuelTrends'
@@ -9,18 +10,7 @@ import { km, money } from '@/lib/format'
 import { keys, useVehicles } from '@/lib/queries'
 import { Card, ErrorText, PageHeader, PageSkeleton } from '@/ui'
 
-export interface Activity {
-  day: string
-  kind: 'Fuel' | 'Trip' | 'Service' | 'Expense'
-  title: string | null
-  amount: number
-  price: number | null
-  distance: number
-  hour: number | null
-  odometer: number | null
-}
-
-export const months = Array.from({ length: 12 }, (_, index) =>
+const months = Array.from({ length: 12 }, (_, index) =>
   new Date(2000, index).toLocaleString('en', { month: 'short' }))
 
 const selector = 'min-w-0 rounded-xl bg-panel px-3 py-2.5 text-sm font-medium shadow-sm'

@@ -1,7 +1,7 @@
 import { money2 } from '@/lib/format'
 import { Card } from '@/ui'
 import { Distribution } from './Distribution'
-import type { Activity } from './ReportsPage'
+import type { Activity } from './activity'
 
 function averages(prices: Map<string, number[]>) {
   return Array.from(prices, ([name, samples]) => ({
