@@ -241,6 +241,7 @@ export interface Garage {
 }
 
 export interface Trip {
+  previousLegId?: number | null
   category?: string | null
   routeMatches?: number
   id: number

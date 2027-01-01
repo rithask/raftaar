@@ -1,3 +1,5 @@
+import { tripTimeline, type Journey } from '../tripTimeline'
+import { JourneyActions } from '../JourneyActions'
 import { AnimatePresence } from 'motion/react'
 import { useState } from 'react'
 import { TripSheet } from '@/features/inbox/TripSheet'
@@ -15,7 +17,7 @@ import { refresh } from '@/lib/queries'
 import { inboxRequests } from '@/features/inbox/inboxRequests'
 
 export function TripsTab({ vehicleId }: { vehicleId: number }) {
-  const [preview, setPreview] = useState<Trip | null>(null)
+  const [preview, setPreview] = useState<Journey | null>(null)
   const [category, setCategory] = useState('')
   const pendingChanges = usePendingChanges()
   const history = useTripHistory(vehicleId)
@@ -33,7 +35,7 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
   const removedMeters = removing.reduce((distance, trip) => distance + trip.distanceM, 0)
   const totalKilometres = ((totals.distanceMeters ?? 0) - removedMeters) / 1000
   const categories = Array.from(new Set(trips.map(trip => trip.category).filter((name): name is string => !!name)))
-  const filtered = trips.filter(trip => !category || trip.category === category)
+  const filtered = tripTimeline(trips).filter(trip => !category || trip.category === category)
   return (
     <Section title="Trips" meta={`${totals.tripCount - removing.length} · ≈ ${km(totalKilometres)}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -53,18 +55,20 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
               {/* where it went is the title when GeoPulse named its places; when it was, otherwise */}
               <div className="truncate font-medium">{tripPlaces(trip) ?? dateTime(trip.startedAt)}</div>
               <RowMeta>
-                {trip.category && trip.category + ' · '}
+                {trip.previousLegId && 'Merged · '}{trip.category && trip.category + ' · '}
                 {[tripPlaces(trip) ? dateTime(trip.startedAt) : null, km(trip.distanceM / 1000), `${Math.round((new Date(trip.endedAt).getTime() - new Date(trip.startedAt).getTime()) / 60000)} min`]
                   .filter(Boolean).join(' · ')}
               </RowMeta>
             </div>
             </button>
-            <Button variant="ghost" className="shrink-0 !px-2.5 !py-1 text-xs" busy={unassign.isPending && unassign.variables.id === trip.id} onClick={() => unassign.mutate(trip)}>Remove</Button>
+            {!trip.previousLegId && <Button variant="ghost" className="shrink-0 !px-2.5 !py-1 text-xs" busy={unassign.isPending && unassign.variables.id === trip.id} onClick={() => unassign.mutate(trip)}>Remove</Button>}
           </div>
       )} />
       <AnimatePresence>
         {preview && <TripSheet key={preview.id} trip={preview} movement={preview.movementType ?? 'Trip'}
-          onClose={() => setPreview(null)}>{null}</TripSheet>}
+          onClose={() => setPreview(null)}>
+          <JourneyActions journey={preview} close={() => setPreview(null)} />
+        </TripSheet>}
       </AnimatePresence>
       <ErrorText error={unassign.error ?? history.error} />
       {history.hasNextPage && (

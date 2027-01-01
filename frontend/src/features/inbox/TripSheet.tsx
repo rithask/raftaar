@@ -76,7 +76,15 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
   }
 
   const points = useQuery(tripPointsQuery(trip.id))
-  const track = points.data?.points
+  const previous = useQuery({ ...tripPointsQuery(trip.previousLegId ?? 0), enabled: !!trip.previousLegId })
+  const route = useMemo(() => {
+    if (!previous.data || !points.data) return points.data
+    return {
+      points: [...previous.data.points, ...points.data.points],
+      timestamps: [...previous.data.timestamps, ...points.data.timestamps],
+    }
+  }, [previous.data, points.data])
+  const track = route?.points
   const savedStart = useMemo(() => position(trip.startLon, trip.startLat), [trip.startLon, trip.startLat])
   const savedEnd = useMemo(() => position(trip.endLon, trip.endLat), [trip.endLon, trip.endLat])
   // A timeline can name the same place at both ends of a round trip.
@@ -109,7 +117,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           expanded ? 'h-dvh' : 'h-[clamp(13rem,39dvh,24rem)] rounded-2xl')}>
           <ErrorBoundary fallback="section">
             <Suspense fallback={<RoutePreview points={track} />}>
-              {hasCoordinates ? <TripMap start={start} end={end} points={track} timestamps={points.data?.timestamps} showPoints={showPoints} /> :
+              {hasCoordinates ? <TripMap start={start} end={end} points={track} timestamps={route?.timestamps} showPoints={showPoints} /> :
                 points.isPending ? <Spinner /> : <p>No coordinates available</p>}
             </Suspense>
           </ErrorBoundary>
