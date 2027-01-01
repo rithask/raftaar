@@ -1,3 +1,4 @@
+import { temporaryIdentifier } from '@/lib/recordPreview'
 import { Paperclip } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { api } from '@/lib/api'
@@ -51,7 +52,23 @@ export function DocumentForm({ open, onClose, vehicles, vehicleId, doc, renewing
       form.append('file', file)
       await api(`/documents/${saved.id}/file`, { method: 'PUT', form })
     }
-  }, { refresh: refresh.papers, onDone: onClose, done: renewing ? 'Renewed. Reminders start over for the new date.' : 'Saved' })
+  }, {
+    previewRecord: () => {
+      const remindDaysBefore = num(form.remindDaysBefore) ?? 30
+      const daysLeft = form.expiresOn ? Math.round((Date.parse(form.expiresOn) - Date.parse(today())) / 86_400_000) : null
+      return {
+        kind: 'paper',
+        paper: {
+          document: {
+            ...doc, ...form, id: doc?.id ?? temporaryIdentifier(), title: form.title || docLabel[form.type],
+            remindDaysBefore, cost: num(form.cost),
+          },
+          daysLeft,
+          state: daysLeft === null ? 'NO_EXPIRY' : daysLeft < 0 ? 'EXPIRED' : daysLeft <= remindDaysBefore ? 'EXPIRING' : 'VALID',
+        },
+      }
+    },
+    refresh: refresh.papers, onDone: onClose, done: renewing ? 'Renewed. Reminders start over for the new date.' : 'Saved' })
   const renew = () => setForm((o) => ({ ...o, ...nextTerm(o.issuedOn || null, o.expiresOn || null) }))
   const from = form.issuedOn || undefined
 
