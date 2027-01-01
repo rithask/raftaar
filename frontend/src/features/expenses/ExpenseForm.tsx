@@ -1,3 +1,4 @@
+import { useRecordSubmission } from '@/lib/recordSync'
 import { temporaryIdentifier } from '@/lib/recordPreview'
 import { useState } from 'react'
 import { api } from '@/lib/api'
@@ -24,19 +25,21 @@ export function ExpenseForm({ open, onClose, vehicles, vehicleId, expense, sugge
   })
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((o) => ({ ...o, [k]: v }))
   const body = () => ({ ...form, amount: num(form.amount), odometer: num(form.odometer) })
-  const save = useSave((): Promise<{ id: number }> => {
+  const submitRecord = useRecordSubmission()
+  const save = useSave((): Promise<{ id: number } | { queued: boolean }> => {
     if (suggestion) return api(`/suggestions/${suggestion.id}/expense`, { body: body() })
     if (expense) return api(`/expenses/${expense.id}`, { method: 'PUT', body: body() })
-    return api(`/vehicles/${form.vehicleId}/expenses`, { body: body() })
+    if (!form.vehicleId) throw new Error('Choose a vehicle.')
+    return submitRecord(form.vehicleId, 'expenses', body())
   }, {
     previewRecord: () => {
       const values = body()
       if (values.amount == null || !values.vehicleId) return
       return { kind: 'expense', expense: { ...expense, ...values, id: expense?.id ?? temporaryIdentifier(), amount: values.amount } }
     },
-    refresh: refresh.vehicleRecords, onDone: onClose, done: suggestion ? 'Expense added' : 'Expense saved',
+    refresh: refresh.vehicleRecords, onDone: onClose, done: result => 'queued' in result && result.queued ? 'Expense queued' : suggestion ? 'Expense added' : 'Expense saved',
     // added from the Inbox: Undo deletes the expense and puts the suggestion back
-    undo: suggestion ? (added) => inboxRequests.undoAdd(suggestion.id, added.id) : undefined,
+    undo: suggestion ? (added) => 'id' in added ? inboxRequests.undoAdd(suggestion.id, added.id) : Promise.resolve() : undefined,
   })
 
   return (
