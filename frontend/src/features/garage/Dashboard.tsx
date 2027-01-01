@@ -38,6 +38,7 @@ export function Dashboard({ vehicles }: { vehicles: GarageCard[] }) {
     save(next)
   }
 
+  const layout = [...order, ...defaults.filter(widget => !order.includes(widget))]
   const widgets = {
     spending: <p className="num text-xl font-semibold tracking-tight">{money(total)}</p>,
     attention: <p className="text-sm font-medium">{maintenance} reminders · {papers} papers</p>,
@@ -51,22 +52,22 @@ export function Dashboard({ vehicles }: { vehicles: GarageCard[] }) {
     }>
       {editing && (
         <Card padded className="space-y-2">
-          <Reorder.Group axis="y" values={[...order, ...defaults.filter(widget => !order.includes(widget))]} onReorder={next => save(next.filter(widget => order.includes(widget)))}>
-          {[...order, ...defaults.filter(widget => !order.includes(widget))].map((widget, index) => (
-            <Reorder.Item value={widget} key={widget} dragListener={order.includes(widget)}
-              whileDrag={{ scale: 1.015 }} className="relative flex min-h-11 items-center gap-2 rounded-xl bg-panel">
-              {order.includes(widget) && <DotsSixVertical className="touch-none cursor-grab text-caption" size={20} />}
-              <label className="flex flex-1 items-center gap-3 text-sm font-medium">
-                <input type="checkbox" className="size-4 accent-blue-600" checked={order.includes(widget)}
-                  onChange={event => save(event.target.checked ? [...order, widget] : order.filter(item => item !== widget))} />
-                {titles[widget]}
-              </label>
-              {order.includes(widget) && <>
-                <button className="p-2 disabled:opacity-25" aria-label={`Move ${titles[widget]} up`} disabled={!index} onClick={() => move(index, -1)}><ArrowUp /></button>
-                <button className="p-2 disabled:opacity-25" aria-label={`Move ${titles[widget]} down`} disabled={index === order.length - 1} onClick={() => move(index, 1)}><ArrowDown /></button>
-              </>}
-            </Reorder.Item>
-          ))}
+          <Reorder.Group axis="y" values={layout} onReorder={next => save(next.filter(widget => order.includes(widget)))}>
+            {layout.map((widget, index) => (
+              <Reorder.Item value={widget} key={widget} dragListener={order.includes(widget)}
+                whileDrag={{ scale: 1.015 }} className="relative flex min-h-11 items-center gap-2 rounded-xl bg-panel">
+                {order.includes(widget) && <DotsSixVertical className="touch-none cursor-grab text-caption" size={20} />}
+                <label className="flex flex-1 items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" className="size-4 accent-blue-600" checked={order.includes(widget)}
+                    onChange={event => save(event.target.checked ? [...order, widget] : order.filter(item => item !== widget))} />
+                  {titles[widget]}
+                </label>
+                {order.includes(widget) && <>
+                  <button className="p-2 disabled:opacity-25" aria-label={`Move ${titles[widget]} up`} disabled={!index} onClick={() => move(index, -1)}><ArrowUp /></button>
+                  <button className="p-2 disabled:opacity-25" aria-label={`Move ${titles[widget]} down`} disabled={index === order.length - 1} onClick={() => move(index, 1)}><ArrowDown /></button>
+                </>}
+              </Reorder.Item>
+            ))}
           </Reorder.Group>
           <button className="text-sm text-accent-strong" onClick={() => save(defaults)}>Reset layout</button>
         </Card>
