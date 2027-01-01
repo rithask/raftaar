@@ -15,6 +15,14 @@ public interface TripRepo extends EntityRepo<Trip> {
     @Query("update Trip trip set trip.vehicleId = :vehicleId, trip.status = :status where trip.id in :tripIds")
     int updateAssignment(Collection<Long> tripIds, Long vehicleId, Trip.Status status);
 
+    @Modifying
+    @Query("""
+            update Trip trip set trip.vehicleId = :vehicleId, trip.status = :status
+            where trip.id in :tripIds and (trip.status = 'PENDING'
+              or (trip.status = :status and trip.vehicleId is not distinct from :vehicleId))
+            """)
+    int applyQueuedAssignment(Collection<Long> tripIds, Long vehicleId, Trip.Status status);
+
     @Query("select count(trip) as tripCount, sum(trip.distanceM) as distanceMeters, max(trip.startedAt) as latestStart from Trip trip where trip.vehicleId = :vehicleId")
     VehicleTripHistory.Totals totalsForVehicle(Long vehicleId);
 

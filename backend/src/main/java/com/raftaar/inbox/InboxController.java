@@ -61,6 +61,11 @@ public class InboxController {
         return trips.assignAll(assign.tripIds(), assign.vehicleId());
     }
 
+    @PostMapping("/trips/assign-queued")
+    public int applyQueuedAssignment(@RequestBody AssignAll assignment) {
+        return trips.applyQueuedAssignment(assignment.tripIds(), assignment.vehicleId());
+    }
+
     @PostMapping("/trips/unassign")
     public int unassignAll(@RequestBody TripIds picked) {
         return trips.unassignAll(picked.tripIds());

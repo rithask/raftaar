@@ -63,6 +63,20 @@ public class Trips {
         return updateAssignment(tripIds, vehicleId, vehicleId == null ? Trip.Status.IGNORED : Trip.Status.ASSIGNED);
     }
 
+    /** A replay may repeat the same decision, but must never replace a different one. */
+    @Transactional
+    public int applyQueuedAssignment(List<Long> tripIds, Long vehicleId) {
+        if (tripIds.isEmpty()) return 0;
+        if (vehicleId != null) vehicles.require(vehicleId, "Vehicle");
+        var identifiers = new HashSet<>(tripIds);
+        var status = vehicleId == null ? Trip.Status.IGNORED : Trip.Status.ASSIGNED;
+        int updated = trips.applyQueuedAssignment(identifiers, vehicleId, status);
+        if (updated != identifiers.size()) {
+            throw new IllegalStateException("A trip changed elsewhere. Review this selection in the Inbox.");
+        }
+        return updated;
+    }
+
     @Transactional
     public int unassignAll(List<Long> tripIds) {
         return updateAssignment(tripIds, null, Trip.Status.PENDING);
