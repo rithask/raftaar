@@ -13,12 +13,13 @@ interface TripMapProperties {
   end: Position | null
   points?: Position[]
   timestamps?: number[]
+  heatmap?: boolean
   showPoints: boolean
 }
 
-function drawTrack(map: Map, points: Position[]) {
+function drawTrack(map: Map, points: Position[], heatmap = false) {
   if (!points.length) return
-  if (points.length > 1) {
+  if (!heatmap && points.length > 1) {
     map.addSource('raftaar-track', {
       type: 'geojson',
       data: { type: 'LineString', coordinates: points },
@@ -38,6 +39,13 @@ function drawTrack(map: Map, points: Position[]) {
     type: 'geojson',
     data: { type: 'MultiPoint', coordinates: points },
   })
+  if (heatmap) {
+    map.addLayer({
+      id: 'raftaar-points', type: 'heatmap', source: 'raftaar-points',
+      paint: { 'heatmap-radius': 16, 'heatmap-opacity': 0.75, 'heatmap-intensity': 0.6 },
+    })
+    return
+  }
   map.addLayer({
     layout: { visibility: 'none' },
     id: 'raftaar-points', type: 'circle', source: 'raftaar-points',
@@ -52,7 +60,7 @@ function routeBounds({ start, end, points }: Omit<TripMapProperties, 'showPoints
 }
 
 export default function TripMap(properties: TripMapProperties) {
-  const { start, end, points, showPoints } = properties
+  const { start, end, points, showPoints, heatmap } = properties
   const container = useRef<HTMLDivElement>(null)
   const [initialBounds] = useState(() => routeBounds(properties))
   const [settings] = useState(readMapSettings)
@@ -113,7 +121,7 @@ export default function TripMap(properties: TripMapProperties) {
 
   useEffect(() => {
     if (!map || !styleReady || !points?.length) return
-    drawTrack(map, points)
+    drawTrack(map, points, heatmap)
     return () => {
       for (const layer of ['raftaar-points', 'raftaar-track', 'raftaar-outline']) {
         if (map.getLayer(layer)) map.removeLayer(layer)
@@ -122,19 +130,19 @@ export default function TripMap(properties: TripMapProperties) {
         if (map.getSource(source)) map.removeSource(source)
       }
     }
-  }, [map, styleReady, points])
+  }, [map, styleReady, points, heatmap])
 
   useEffect(() => {
-    if (map && styleReady && points?.length) {
+    if (!heatmap && map && styleReady && points?.length) {
       map.setLayoutProperty('raftaar-points', 'visibility', showPoints ? 'visible' : 'none')
     }
-  }, [map, styleReady, points, showPoints])
+  }, [map, styleReady, points, showPoints, heatmap])
 
   return (
     <>
       <div ref={container} className={cx('!absolute inset-0 text-stone-900 transition-opacity duration-200', loading && 'opacity-0')} />
-      {loading && <RoutePreview points={points} />}
-      {!loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} timestamps={properties.timestamps} />}
+      {loading && !heatmap && <RoutePreview points={points} />}
+      {!heatmap && !loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} timestamps={properties.timestamps} />}
       {!loading && settings.mode !== 'vector' && (
         <div className="absolute bottom-0 right-0 max-w-full bg-white/90 px-2 text-[10px] text-stone-700">
           {settings.mode === 'raster' && <span>{settings.credit} · </span>}

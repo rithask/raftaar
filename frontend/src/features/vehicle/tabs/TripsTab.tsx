@@ -1,3 +1,4 @@
+import { RouteHeatmap } from '../RouteHeatmap'
 import { tripTimeline, type Journey } from '../tripTimeline'
 import { JourneyActions } from '../JourneyActions'
 import { AnimatePresence } from 'motion/react'
@@ -46,6 +47,7 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
           {categories.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
       </div>
+      <RouteHeatmap trips={trips.filter(trip => !category || trip.category === category)} />
       {!filtered.length && <p className="text-sm text-stone-500">No matches in loaded months.</p>}
       <HistoryList items={filtered} renderRow={trip => (
           <div key={trip.id} className="flex items-center gap-3 px-4 py-3">
