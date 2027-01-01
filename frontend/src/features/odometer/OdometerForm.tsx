@@ -1,3 +1,4 @@
+import { useDuplicateCheck } from '@/lib/useDuplicateCheck'
 import { useRecordSubmission } from '@/lib/recordSync'
 import { temporaryIdentifier } from '@/lib/recordPreview'
 import { usePendingChanges } from '@/lib/pendingChanges'
@@ -25,11 +26,15 @@ export function OdometerForm({ open, onClose, vehicleId, current, odometer }: {
     },
     refresh: refresh.vehicleRecords, onDone: onClose, done: result => result.queued ? 'Reading queued' : 'Reading saved',
   })
+  const duplicate = useDuplicateCheck(open ? (vehicleId) : undefined,
+    { kind: 'reading', odometer: num(value) }, () => save.mutate(undefined))
+
   return (
-    <FormScreen open={open} onClose={onClose} title="Odometer reading" onSave={() => save.mutate(undefined)} saving={save.isPending}>
+    <FormScreen open={open} onClose={onClose} title="Odometer reading" onSave={duplicate.submit} saving={save.isPending}>
       <div className="space-y-4">
         <Field label="Reading (km)" hint={current ? `Last reading ${km(current)}` : undefined}><Input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} autoFocus /></Field>
         <Field label="When"><DateTimeInput value={when} onChange={setWhen} /></Field>
+        {duplicate.warning}
         <ErrorText error={save.error} />
         <OdometerHistory vehicleId={vehicleId} odometer={odometer} />
       </div>

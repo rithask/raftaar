@@ -1,3 +1,4 @@
+import { useDuplicateCheck } from '@/lib/useDuplicateCheck'
 import { useRecordSubmission } from '@/lib/recordSync'
 import { temporaryIdentifier } from '@/lib/recordPreview'
 import { useState } from 'react'
@@ -42,8 +43,11 @@ export function ExpenseForm({ open, onClose, vehicles, vehicleId, expense, sugge
     undo: suggestion ? (added) => 'id' in added ? inboxRequests.undoAdd(suggestion.id, added.id) : Promise.resolve() : undefined,
   })
 
+  const duplicate = useDuplicateCheck(open ? (expense ? undefined : form.vehicleId) : undefined,
+    { kind: 'expense', day: form.spentOn, title: form.title, amount: num(form.amount) }, () => save.mutate(undefined))
+
   return (
-    <FormScreen open={open} onClose={onClose} title={suggestion ? 'Add as expense' : expense ? 'Edit expense' : 'Add expense'} onSave={() => save.mutate(undefined)} saving={save.isPending} onDelete={expense ? () => { deleteWithUndo({ refresh: refresh.vehicleRecords, text: 'Expense deleted', what: 'the expense', hide: `expense:${expense.id}`, run: () => api(`/expenses/${expense.id}`, { method: 'DELETE' }) }); onClose() } : undefined}>
+    <FormScreen open={open} onClose={onClose} title={suggestion ? 'Add as expense' : expense ? 'Edit expense' : 'Add expense'} onSave={duplicate.submit} saving={save.isPending} onDelete={expense ? () => { deleteWithUndo({ refresh: refresh.vehicleRecords, text: 'Expense deleted', what: 'the expense', hide: `expense:${expense.id}`, run: () => api(`/expenses/${expense.id}`, { method: 'DELETE' }) }); onClose() } : undefined}>
       <div className="space-y-4">
         {(suggestion || vehicles.length > 1) && !expense && (
           <Field label="Vehicle">
@@ -67,6 +71,7 @@ export function ExpenseForm({ open, onClose, vehicles, vehicleId, expense, sugge
         </div>
         <Field label="Shop"><Input value={form.vendor} onChange={(e) => set('vendor', e.target.value)} /></Field>
         <Field label="Notes"><TextArea value={form.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
+        {duplicate.warning}
         <ErrorText error={save.error} />
       </div>
     </FormScreen>

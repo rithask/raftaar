@@ -1,3 +1,4 @@
+import { useDuplicateCheck } from '@/lib/useDuplicateCheck'
 import { useRecordSubmission } from '@/lib/recordSync'
 import { temporaryIdentifier } from '@/lib/recordPreview'
 import { useState } from 'react'
@@ -35,8 +36,11 @@ export function ServiceForm({ open, onClose, vehicleId, row, reminders, odometer
   })
   const toggle = (id: number) => setCompletes((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
 
+  const duplicate = useDuplicateCheck(open ? (service ? undefined : vehicleId) : undefined,
+    { kind: 'service', day: form.servicedOn, title: body().title, amount: body().cost }, () => save.mutate(undefined))
+
   return (
-    <FormScreen open={open} onClose={onClose} title={service ? 'Edit service' : 'Log a service'} onSave={() => save.mutate(undefined)} saving={save.isPending} onDelete={service ? () => { deleteWithUndo({ refresh: refresh.vehicleRecords, text: 'Service deleted', what: 'the service', hide: `service:${service.id}`, run: () => api(`/services/${service.id}`, { method: 'DELETE' }) }); onClose() } : undefined}>
+    <FormScreen open={open} onClose={onClose} title={service ? 'Edit service' : 'Log a service'} onSave={duplicate.submit} saving={save.isPending} onDelete={service ? () => { deleteWithUndo({ refresh: refresh.vehicleRecords, text: 'Service deleted', what: 'the service', hide: `service:${service.id}`, run: () => api(`/services/${service.id}`, { method: 'DELETE' }) }); onClose() } : undefined}>
       <div className="space-y-4">
         {reminders.length > 0 && (
           <div>
@@ -55,6 +59,7 @@ export function ServiceForm({ open, onClose, vehicleId, row, reminders, odometer
         <Field label="Date"><DateInput value={form.servicedOn} onChange={(v) => set('servicedOn', v)} /></Field>
         <Field label="Workshop"><Input value={form.workshop} onChange={(e) => set('workshop', e.target.value)} /></Field>
         <Field label="Notes"><TextArea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Parts replaced, things to watch" /></Field>
+        {duplicate.warning}
         <ErrorText error={save.error} />
       </div>
     </FormScreen>

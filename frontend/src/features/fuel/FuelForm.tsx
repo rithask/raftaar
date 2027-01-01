@@ -1,3 +1,4 @@
+import { useDuplicateCheck } from '@/lib/useDuplicateCheck'
 import { temporaryIdentifier } from '@/lib/recordPreview'
 import { MapPin, Plus } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
@@ -206,12 +207,15 @@ export function FuelForm({
   const enteredKm = num(odometer)
   const below = enteredKm != null && lastOdometer != null && !entry && enteredKm < lastOdometer
 
+  const duplicate = useDuplicateCheck(open ? (entry ? undefined : vid) : undefined,
+    { kind: 'fuel', day: when, odometer: num(odometer) }, () => save.mutate(undefined))
+
   return (
     <FormScreen
       open={open}
       onClose={onClose}
       title={suggestion ? 'Confirm fill-up' : entry ? 'Edit fill-up' : 'Add fill-up'}
-      onSave={() => save.mutate(undefined)}
+      onSave={duplicate.submit}
       saving={save.isPending}
       onDelete={entry ? () => {
         deleteWithUndo({ refresh: refresh.vehicleRecords, text: 'Fill-up deleted', what: 'the fill-up', hide: `fuel:${entry.id}`, run: () => api(`/fuel/${entry.id}`, { method: 'DELETE' }) })
@@ -305,6 +309,7 @@ export function FuelForm({
         <Field label="Notes"><TextArea value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         </>
         )}
+        {duplicate.warning}
         <ErrorText error={save.error} />
       </div>
     </FormScreen>
