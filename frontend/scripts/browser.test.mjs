@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { compareScreenshot } from './visualRegression.mjs'
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
@@ -222,12 +223,14 @@ test('classify a trip, expand its map and use time-based playback', async () => 
   ] }))
   await page.goto(origin + '/inbox')
   await tripButtons().first().click()
+  await page.getByLabel('Trip category').fill('Custom route')
   await button('Full screen map').click()
   await button('Playback speed').click()
   assert.equal(await button('Playback speed').innerText(), '2×')
   await button('Follow').click()
   await page.getByRole('slider', { name: 'Route progress by time' }).press('End')
   await button('Exit full screen').click()
+  assert.equal(await page.getByLabel('Trip category').inputValue(), 'Custom route')
   await button('Commute').click()
   const saved = page.waitForResponse(response => response.url().endsWith('/category'))
   await dialogButton('Save').click()
@@ -377,3 +380,34 @@ for (const [width, height, colorScheme] of [[390, 844, 'light'], [1280, 860, 'da
     assert.equal(await page.evaluate(() => document.body.style.overflow), '')
   })
 }
+
+test('versioned thumbnails remain available offline and are removed from the fixture afterwards', async () => {
+  page = await browser.newPage()
+  await signIn()
+  const endpoint = origin + '/api/vehicles/2/image'
+  const vehicle = (await (await page.request.get(origin + '/api/vehicles')).json()).find(item => item.id === 2)
+  assert.equal(vehicle.name, 'Test Bike')
+  assert.ok(!vehicle.imageFile)
+  const upload = await page.request.put(endpoint, { multipart: { file: { name: 'vehicle.png', mimeType: 'image/png', buffer: await readFile('public/icon-512.png') } } })
+  assert.ok(upload.ok(), String(upload.status()))
+  try {
+    const saved = await upload.json()
+    const thumbnail = endpoint + '?v=' + saved.imageVersion + '&size=small'
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+    await page.reload()
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+    const width = () => page.evaluate(async source => {
+      const image = new Image()
+      image.src = source
+      await image.decode()
+      return image.naturalWidth
+    }, thumbnail)
+    assert.ok(await width() <= 192)
+    await page.waitForFunction(async source => !!(await caches.match(source)), thumbnail)
+    await page.context().setOffline(true)
+    assert.ok(await width() <= 192)
+  } finally {
+    await page.context().setOffline(false)
+    assert.ok((await page.request.delete(endpoint)).ok())
+  }
+})
