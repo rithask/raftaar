@@ -57,17 +57,19 @@ function ChannelRow({ channel }: { channel: Channel }) {
     done: (tested) => (tested.lastOk ? `Test sent to ${name}` : failed(`Test to ${name} failed: ${tested.lastError}`)),
   })
   const toggle = useSave((enabled: boolean) => api(`/notifications/channels/${channel.id}`, { method: 'PUT', body: { enabled } }), {
+    pendingChanges: () => [`channel:${channel.id}`],
     refresh: refresh.channels, done: (_, enabled) => (enabled ? `Reminders go to ${name} again` : `${name} paused`),
   })
   const editable = channel.id != null
+  const enabled = toggle.isPending ? toggle.variables : channel.enabled
   return (
     <DestinationRow icon={<BellSimple size={18} />} title={name} failed={channel.lastOk === false}
-      badges={<>{channel.fromEnvironment && <Badge className="shrink-0">fixed</Badge>}{editable && !channel.enabled && <Badge className="shrink-0">paused</Badge>}</>}
+      badges={<>{channel.fromEnvironment && <Badge className="shrink-0">fixed</Badge>}{editable && !enabled && <Badge className="shrink-0">paused</Badge>}</>}
       detail={channel.lastError ?? [channel.masked, channel.lastSentAt ? `last sent ${ago(channel.lastSentAt)}` : null].filter(Boolean).join(' · ')}>
       {editable && (
         <>
           <TestButton to={name} busy={test.isPending} onClick={() => test.mutate(undefined)} />
-          <Switch checked={channel.enabled} onChange={(on) => toggle.mutate(on)} label={`Send reminders to ${name}`} />
+          <Switch checked={enabled} onChange={next => !toggle.isPending && toggle.mutate(next)} label={`Send reminders to ${name}`} />
           <RemoveButton what={name} onClick={() => deleteWithUndo({
             refresh: refresh.channels, text: 'Channel removed', what: 'the channel', hide: `channel:${channel.id}`,
             run: () => api(`/notifications/channels/${channel.id}`, { method: 'DELETE' }),
