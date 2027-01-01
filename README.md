@@ -80,14 +80,29 @@ In **Inbox → Trips to sort**, tap the map icon or trip title. The sheet shows 
 times, duration, distance and travel mode. Choose a vehicle or **Not mine** there, or close
 the sheet to continue selecting trips in bulk.
 
+Swipe left for **Not mine**. Swipe right to accept the suggested vehicle, or the only
+active vehicle. If there is no clear choice, the sheet opens so you can pick one.
+Selecting trips in bulk disables swipe actions.
+
+If the server is unreachable, assignments and **Not mine** decisions stay in this
+browser under the signed-in username. Cancel a waiting batch from the banner.
+Raftaar retries on reconnect, on launch and every 30 seconds while the app is open.
+A conflicting decision rejects the entire batch. Review the trips again in the Inbox.
+Clearing site data removes unsent changes. Offline queuing also works for new fill-ups.
+Other edits require a connection.
+
 The blue line connects GPS samples in time order, so gaps can appear as straight lines.
 Choose **Points** to see individual samples or **Line** to hide them. The choice is remembered
 in this browser and can also be changed under **Settings → Maps → Show GPS points**.
 Green marks the start and red marks the end. If GeoPulse repeats an endpoint, the pins
 use the first and last available samples. Raftaar requests the first 5,000 samples
-for the trip from GeoPulse when you open the sheet and skips readings with reported
+from GeoPulse when you focus, hover over or open a trip and skips readings with reported
 accuracy worse than 50 metres. Long tracks may stop early. If GPS history is unavailable,
 the saved endpoints can still appear.
+
+Use **Play route** or drag the slider to explore a track with at least two distinct
+samples. Playback takes 20 seconds and follows distance along the recorded line.
+The percentage measures route distance. It does not indicate actual speed or elapsed time.
 
 ### Change the map provider
 
@@ -131,6 +146,35 @@ can set one in Settings, and `FUEL_PRICE_URL` can point at a source you trust.
 The frontend check builds the production app and measures compressed JavaScript. The startup budget
 includes module preloads. Maps and charts have separate budgets and must load on demand.
 Run the same checks locally before changing chunk boundaries or updating dependencies.
+
+### Browser regression tests
+
+Use a disposable database. The suite initializes a test account and changes fixture
+trips. Leave GeoPulse, Hisaab and notifications disconnected. From the repository root,
+build the production assets and start the isolated backend in one terminal.
+
+```sh
+(cd frontend && npm ci && npm run test:performance && npx playwright install chromium)
+createdb raftaar_browser_tests
+cd backend
+DB_URL=jdbc:postgresql://localhost:5432/raftaar_browser_tests \
+  SERVER_ADDRESS=127.0.0.1 PORT=8091 STORAGE_DIR=/tmp/raftaar-browser-storage \
+  ./mvnw spring-boot:run
+```
+
+After the server has started, open another terminal in the repository root.
+Load the fixtures once. Set `RAFTAAR_TEST_USERNAME` and `RAFTAAR_TEST_PASSWORD`
+to disposable credentials in the environment and keep them for subsequent runs.
+
+```sh
+psql -v ON_ERROR_STOP=1 -d raftaar_browser_tests -f frontend/scripts/browser-fixtures.sql
+(cd frontend && npm run test:browser)
+```
+
+The tests use Chromium and the Spring app at `127.0.0.1:8091`. They measure dialog
+visibility and animation frame intervals, exercise real PostgreSQL updates and simulate
+GPS samples, a vehicle suggestion, a failed read and the vibration API. Full offline
+reload requires the production service worker. Development mode disables it.
 
 ## Releases
 

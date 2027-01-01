@@ -10,10 +10,14 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 - Open a GeoPulse trip in the Inbox to review its map and details before assigning it.
   Settings → Maps lets you switch from OpenStreetMap to custom raster or vector maps.
 
+- Swipe trips left for **Not mine** or right to assign them. Unsent decisions retry on reconnect.
+- Play, pause and scrub along a trip by distance.
 - Drag the handle down to close trip details and forms on small screens.
 
 ### Changed
 
+- Vehicle titles move between the garage and detail view. Lists animate changes, and supported touch devices give brief feedback.
+- Long trip histories render nearby rows with an option to show all loaded rows. Failed page loads offer a retry.
 - Vehicle trips load one month at a time. Select **Show earlier month** to go further back.
 - Returning to a page restores your position, vehicle tab and search during the session.
 - Trip assignments and record edits appear while saving. Failed saves restore the previous data and keep form drafts.
