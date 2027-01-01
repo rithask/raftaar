@@ -1,3 +1,4 @@
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { useRememberedState } from '@/lib/navigationState'
 import { CloudArrowUp, GasPump, Warning } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
@@ -20,12 +21,14 @@ export const SOURCE = { MANUAL: '', HISAAB: 'Hisaab', GEOPULSE: 'GeoPulse', HISA
 export function FuelTab({ vehicleId, summary, fills, fillCount, onOpen }: {
   vehicleId: number; summary: Summary; fills: FuelRow[]; fillCount: number; onOpen: (fill: FuelRow) => void
 }) {
-  const resolve = useSave((fid: number) => api(`/fuel/${fid}/resolve`, { method: 'POST' }), { refresh: refresh.vehicleRecords, done: 'Marked as checked' })
+  const resolve = useSave((fid: number) => api(`/fuel/${fid}/resolve`, { method: 'POST' }), { refresh: refresh.vehicleRecords, pendingChanges: fillId => [`resolve:${fillId}`], done: 'Marked as checked' })
   const waiting = useOutbox().filter((w) => w.vehicleId === vehicleId)
   const hidden = useHidden()
   const older = useOlderFills(vehicleId, fills.length ? monthStart(fills[fills.length - 1].entry.filledAt) : null, fills.length, fillCount)
   const loaded = [...fills, ...(older.data?.pages.flatMap((page) => page.rows) ?? [])]
-  const list = loaded.filter((fill) => !hidden(`fuel:${fill.entry.id}`))
+  const pendingChanges = usePendingChanges()
+  const list = loaded.filter(fill => !hidden(`fuel:${fill.entry.id}`)).map(fill =>
+    pendingChanges.has(`resolve:${fill.entry.id}`) ? { ...fill, entry: { ...fill.entry, sourceIssue: null } } : fill)
   const [shownMonths, setShownMonths] = useRememberedState(`fuel-months:${vehicleId}`, MONTHS_AT_A_TIME)
   if (!list.length && !waiting.length) return <EmptyState icon={<GasPump size={40} />} title="No fill-ups yet">Add each fill-up with the odometer reading. Mileage shows after two full tanks.</EmptyState>
   const chart = summary.economyHistory.map((stretch) => ({ when: date(stretch.endAt, false), kmpl: stretch.kmPerUnit }))
