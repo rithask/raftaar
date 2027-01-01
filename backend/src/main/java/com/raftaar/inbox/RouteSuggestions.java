@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Learn repeated journeys in either direction. Require three examples and a clear majority. */
-final class RouteSuggestions {
+public final class RouteSuggestions {
     private record Route(String origin, String destination, String movement) {
         static Route from(Trip trip) {
             if (trip.startLat == null || trip.startLon == null || trip.endLat == null || trip.endLon == null) return null;
@@ -22,13 +22,24 @@ final class RouteSuggestions {
 
     private final Map<Route, Map<Long, Integer>> frequencies = new HashMap<>();
 
-    RouteSuggestions(List<Trip> history) {
+    public RouteSuggestions(List<Trip> history) {
         for (Trip trip : history) {
             Route route = Route.from(trip);
-            if (route != null && trip.vehicleId != null) {
+            if (route != null && trip.vehicleId != null && trip.automaticMatches == null) {
                 frequencies.computeIfAbsent(route, ignored -> new HashMap<>()).merge(trip.vehicleId, 1, Integer::sum);
             }
         }
+    }
+
+    /** Only a unanimous history of manual assignments can bypass review. */
+    public void assignIfCertain(Trip trip) {
+        var counts = frequencies.get(Route.from(trip));
+        if (counts == null || counts.size() != 1 || trip.status != Trip.Status.PENDING) return;
+        var decision = counts.entrySet().iterator().next();
+        if (decision.getValue() < 5) return;
+        trip.vehicleId = decision.getKey();
+        trip.automaticMatches = decision.getValue();
+        trip.status = Trip.Status.ASSIGNED;
     }
 
     void suggest(Trip trip) {

@@ -2,6 +2,8 @@ package com.raftaar.geopulse;
 
 import com.raftaar.common.AppProperties;
 import com.raftaar.inbox.Trip;
+import com.raftaar.inbox.RouteSuggestions;
+import org.springframework.data.domain.Limit;
 import com.raftaar.inbox.TripRepo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,12 +94,14 @@ public class GeoPulseSync extends SyncJob {
         log.debug("GeoPulse timeline from {}: {} trips, {} stays", from, timeline.trips().size(), timeline.stays().size());
         List<String> types = cfg.movementTypeList();
 
+        var routes = new RouteSuggestions(settings.get("automation.routes").filter("true"::equals).isPresent()
+                ? trips.recentAssignments(Limit.of(500)) : List.of());
         int added = 0, stops = 0;
         for (var trip : timeline.trips()) {
             if (trip.id() == null || trip.timestamp() == null) continue;
             String type = trip.movementType() == null ? "UNKNOWN" : trip.movementType().toUpperCase();
             if (!types.contains(type)) continue;
-            if (upsertTrip(trip, type, TripPlaces.of(trip, timeline.stays()))) added++;
+            if (upsertTrip(trip, type, TripPlaces.of(trip, timeline.stays()), routes)) added++;
         }
         fillPlacesOnce(from, to);
         for (var stay : timeline.stays()) {
@@ -140,7 +144,7 @@ public class GeoPulseSync extends SyncJob {
     }
 
     /** True when the trip is new. */
-    private boolean upsertTrip(GeoPulseClient.Trip found, String type, TripPlaces.Places places) {
+    private boolean upsertTrip(GeoPulseClient.Trip found, String type, TripPlaces.Places places, RouteSuggestions routes) {
         Trip trip = trips.findByGeopulseId(found.id()).orElse(null);
         if (trip == null) {
             // A rebuilt timeline gives trips new ids: the same start time is the same trip.
@@ -161,7 +165,8 @@ public class GeoPulseSync extends SyncJob {
         if (isNew) {
             Trip created = trip;
             suggestions.vehicleForMovement(type).ifPresent(v -> created.suggestedVehicleId = v.id);
-            if (cfg.autoAssign()) {
+            routes.assignIfCertain(created);
+            if (created.status == Trip.Status.PENDING && cfg.autoAssign()) {
                 suggestions.onlyVehicleFor(type).ifPresent(v -> {
                     created.vehicleId = v.id;
                     created.status = Trip.Status.ASSIGNED;

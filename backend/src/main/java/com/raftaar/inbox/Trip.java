@@ -30,6 +30,7 @@ public class Trip {
     @Enumerated(EnumType.STRING) public Status status = Status.PENDING;
     public Long vehicleId;
     public Long suggestedVehicleId;
+    public Integer automaticMatches;
     @Transient public int routeMatches;
     public boolean stopsChecked;
     public Instant createdAt = Instant.now();

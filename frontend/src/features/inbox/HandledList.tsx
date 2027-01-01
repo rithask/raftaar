@@ -82,6 +82,7 @@ function HandledRow({ item, vehicleName, onRestore }: {
       {icon}
       <div className="min-w-0 flex-1">
         <RowText title={title}>{details}</RowText>
+        {trip?.automaticMatches && <p className="text-xs text-accent-strong">Auto-assigned from {trip.automaticMatches} matching trips</p>}
         <div className="mt-0.5 text-[13px] text-stone-600 dark:text-stone-400">{outcome(item, vehicleName)}</div>
       </div>
     </>

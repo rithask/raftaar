@@ -38,4 +38,22 @@ class RouteSuggestionsTest {
         suggestions.suggest(new Trip());
         assertEquals(0, pending.routeMatches);
     }
+
+    @Test
+    void automationNeedsFiveUnanimousManualDecisions() {
+        var history = new java.util.ArrayList<Trip>();
+        for (int index = 0; index < 5; index++) history.add(journey(1L, true));
+        Trip pending = journey(null, false);
+        new RouteSuggestions(history).assignIfCertain(pending);
+        assertEquals(1L, pending.vehicleId);
+        assertEquals(5, pending.automaticMatches);
+        history.add(journey(2L, false));
+        Trip uncertain = journey(null, false);
+        new RouteSuggestions(history).assignIfCertain(uncertain);
+        assertNull(uncertain.vehicleId);
+        history.removeLast();
+        history.getFirst().automaticMatches = 5;
+        new RouteSuggestions(history).assignIfCertain(uncertain);
+        assertNull(uncertain.vehicleId);
+    }
 }

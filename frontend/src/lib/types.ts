@@ -244,6 +244,7 @@ export interface Trip {
   previousLegId?: number | null
   category?: string | null
   routeMatches?: number
+  automaticMatches?: number | null
   id: number
   geopulseId: number | null
   startLat: number | null
