@@ -37,8 +37,16 @@ function position(longitude: number | null, latitude: number | null): Position |
 }
 
 async function loadPoints(tripId: number, signal: AbortSignal) {
-  const samples = await api<{ lat: number; lng: number }[]>(`/trips/${tripId}/points`, { signal })
-  return samples.map(sample => position(sample.lng, sample.lat)).filter(point => point !== null)
+  const samples = await api<{ lat: number; lng: number; timestamp?: string }[]>(`/trips/${tripId}/points`, { signal })
+  const points: Position[] = []
+  const timestamps: number[] = []
+  for (const sample of samples) {
+    const coordinates = position(sample.lng, sample.lat)
+    if (!coordinates) continue
+    points.push(coordinates)
+    timestamps.push(Date.parse(sample.timestamp ?? ''))
+  }
+  return { points, timestamps }
 }
 
 export function tripPointsQuery(tripIdentifier: number) {
@@ -66,11 +74,12 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
   }
 
   const points = useQuery(tripPointsQuery(trip.id))
+  const track = points.data?.points
   const savedStart = useMemo(() => position(trip.startLon, trip.startLat), [trip.startLon, trip.startLat])
   const savedEnd = useMemo(() => position(trip.endLon, trip.endLat), [trip.endLon, trip.endLat])
   // A timeline can name the same place at both ends of a round trip.
-  const firstSample = points.data?.[0]
-  const lastSample = points.data?.at(-1)
+  const firstSample = track?.[0]
+  const lastSample = track?.at(-1)
   const repeatedLocation = savedStart && savedEnd && savedStart[0] === savedEnd[0] && savedStart[1] === savedEnd[1]
   const useTrackEndpoints = repeatedLocation && firstSample && lastSample &&
     (firstSample[0] !== lastSample[0] || firstSample[1] !== lastSample[1])
@@ -81,7 +90,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
   const origin = trip.startPlace?.split(',')[0]
   const destination = trip.endPlace?.split(',')[0]
   const title = origin && destination && origin !== destination ? `${origin} → ${destination}` : 'Trip details'
-  const hasCoordinates = start || end || points.data?.length
+  const hasCoordinates = start || end || track?.length
   return (
     <BottomSheet label={title} onClose={onClose}>
       <div className="space-y-4 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5">
@@ -96,8 +105,8 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
         </header>
         <div className="relative isolate grid h-[clamp(13rem,39dvh,24rem)] place-items-center overflow-hidden rounded-2xl bg-stone-100 dark:bg-stone-800">
           <ErrorBoundary fallback="section">
-            <Suspense fallback={<RoutePreview points={points.data} />}>
-              {hasCoordinates ? <TripMap start={start} end={end} points={points.data} showPoints={showPoints} /> :
+            <Suspense fallback={<RoutePreview points={track} />}>
+              {hasCoordinates ? <TripMap start={start} end={end} points={track} timestamps={points.data?.timestamps} showPoints={showPoints} /> :
                 points.isPending ? <Spinner /> : <p>No coordinates available</p>}
             </Suspense>
           </ErrorBoundary>
@@ -106,7 +115,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           <div role="status" className="flex items-center gap-2 text-xs text-stone-500">
             {points.isFetching ? <><Spinner /> Loading route…</> : points.isError ?
               <>Route unavailable <button className="text-accent-strong underline" onClick={() => void points.refetch()}>Retry</button></> :
-              points.data?.length ? `${points.data.length.toLocaleString()} GPS points` : 'No GPS points'}
+              track?.length ? `${track.length.toLocaleString()} GPS points` : 'No GPS points'}
           </div>
           <div role="group" aria-label="Route display" className="flex rounded-xl bg-stone-100 p-1 dark:bg-stone-800">
             {[false, true].map(visible => (

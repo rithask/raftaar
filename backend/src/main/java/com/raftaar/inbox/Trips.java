@@ -27,14 +27,18 @@ public class Trips {
         this.vehicles = vehicles;
     }
 
-    // Avoid keeping a database transaction open during the GeoPulse request.
     public List<GeoPulseClient.Coordinates> points(Long id) {
+        return samples(id).stream().map(GeoPulseClient.Point::coordinates).toList();
+    }
+
+    // Avoid keeping a database transaction open during the GeoPulse request.
+    public List<GeoPulseClient.Point> samples(Long id) {
         Trip trip = trips.require(id, "Trip");
         if (!geoPulse.configured() || trip.geopulseId == null || trip.startedAt == null || trip.endedAt == null
                 || !trip.endedAt.isAfter(trip.startedAt)) return List.of();
         return geoPulse.points(trip.startedAt, trip.endedAt, 5000).stream()
                 .filter(GeoPulseClient.Point::hasUsableCoordinates)
-                .map(GeoPulseClient.Point::coordinates).toList();
+                .toList();
     }
 
     @Transactional(readOnly = true)

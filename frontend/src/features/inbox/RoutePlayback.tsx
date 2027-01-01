@@ -5,14 +5,17 @@ import type { Position } from './TripMap'
 
 const playbackDurationMilliseconds = 20_000
 
-/** Samples have no timestamps. Interpolate by distance so sparse segments don't jump. */
-function measureRoute(points: Position[]) {
+/** Fall back to distance when any timestamp is missing or out of order. */
+function measureRoute(points: Position[], timestamps?: number[]) {
   const distances = [0]
   for (let index = 1; index < points.length; index++) {
     const segment = LngLat.convert(points[index - 1]).distanceTo(LngLat.convert(points[index]))
     distances.push(distances[index - 1] + segment)
   }
-  const length = distances[distances.length - 1]
+  const timed = timestamps?.length === points.length && timestamps.every((time, index) =>
+    Number.isFinite(time) && (!index || time > timestamps[index - 1]))
+  const offsets = timed ? timestamps.map(time => time - timestamps[0]) : distances
+  const length = offsets[offsets.length - 1]
 
   function positionAt(progress: number): Position {
     const distance = progress * length
@@ -20,19 +23,21 @@ function measureRoute(points: Position[]) {
     let end = points.length - 1
     while (end - start > 1) {
       const middle = Math.floor((start + end) / 2)
-      if (distances[middle] <= distance) start = middle
+      if (offsets[middle] <= distance) start = middle
       else end = middle
     }
-    const fraction = (distance - distances[start]) / (distances[end] - distances[start] || 1)
+    const fraction = (distance - offsets[start]) / (offsets[end] - offsets[start] || 1)
     const [longitude, latitude] = points[start]
     const longitudeChange = (points[end][0] - longitude + 540) % 360 - 180
     return [longitude + fraction * longitudeChange, latitude + fraction * (points[end][1] - latitude)]
   }
-  return { length, positionAt }
+  return { length, positionAt, timed }
 }
 
-export function RoutePlayback({ map, points }: { map: Map; points: Position[] }) {
-  const route = useMemo(() => measureRoute(points), [points])
+export function RoutePlayback({ map, points, timestamps }: { map: Map; points: Position[]; timestamps?: number[] }) {
+  const [speed, setSpeed] = useState(1)
+  const [following, setFollowing] = useState(false)
+  const route = useMemo(() => measureRoute(points, timestamps), [points, timestamps])
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
   const showMarker = playing || progress > 0
@@ -50,8 +55,10 @@ export function RoutePlayback({ map, points }: { map: Map; points: Position[] })
   }, [map, marker, route, showMarker])
 
   useEffect(() => {
-    marker.setLngLat(route.positionAt(progress))
-  }, [route, marker, progress])
+    const position = route.positionAt(progress)
+    marker.setLngLat(position)
+    if (following) map.setCenter(position)
+  }, [route, marker, progress, following, map])
 
   useEffect(() => {
     if (!playing) return
@@ -60,7 +67,7 @@ export function RoutePlayback({ map, points }: { map: Map; points: Position[] })
     function advance(time: number) {
       const elapsed = Math.max(0, time - previousTime)
       previousTime = time
-      setProgress(previous => Math.min(1, previous + elapsed / playbackDurationMilliseconds))
+      setProgress(previous => Math.min(1, previous + elapsed * speed / playbackDurationMilliseconds))
       animationFrame = requestAnimationFrame(advance)
     }
     const pause = () => setPlaying(false)
@@ -70,7 +77,7 @@ export function RoutePlayback({ map, points }: { map: Map; points: Position[] })
       cancelAnimationFrame(animationFrame)
       document.removeEventListener('visibilitychange', pause)
     }
-  }, [playing])
+  }, [playing, speed])
 
   useEffect(() => {
     if (progress === 1) setPlaying(false)
@@ -88,13 +95,18 @@ export function RoutePlayback({ map, points }: { map: Map; points: Position[] })
       <button type="button" className="p-2" aria-label={playing ? 'Pause route' : 'Play route'} onClick={togglePlayback}>
         <Icon weight="fill" size={16} />
       </button>
-      <input type="range" aria-label="Route progress by distance" className="min-w-0 flex-1 accent-blue-600"
+      <button aria-label="Playback speed" className="p-1 text-xs font-semibold" onClick={() => setSpeed(speed === 2 ? 0.5 : speed * 2)}>{speed}×</button>
+      <button aria-pressed={following} className="rounded-lg p-1 text-xs font-semibold aria-pressed:bg-blue-100 aria-pressed:text-blue-800"
+        onClick={() => setFollowing(!following)}>Follow</button>
+      <input type="range" aria-label={route.timed ? 'Route progress by time' : 'Route progress by distance'} className="min-w-0 flex-1 accent-blue-600"
         min={0} max={1} step={0.001} value={progress} aria-valuetext={`${Math.round(progress * 100)}%`}
         onChange={event => {
           setPlaying(false)
           setProgress(event.currentTarget.valueAsNumber)
         }} />
-      <span className="num w-10 text-right text-xs">{Math.round(progress * 100)}%</span>
+      <span className="num text-right text-xs">{route.timed && timestamps
+        ? new Date(timestamps[0] + route.length * progress).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+        : Math.round(progress * 100) + '%'}</span>
     </div>
   )
 }

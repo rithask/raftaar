@@ -12,6 +12,7 @@ interface TripMapProperties {
   start: Position | null
   end: Position | null
   points?: Position[]
+  timestamps?: number[]
   showPoints: boolean
 }
 
@@ -126,7 +127,7 @@ export default function TripMap(properties: TripMapProperties) {
     <>
       <div ref={container} className={cx('!absolute inset-0 text-stone-900 transition-opacity duration-200', loading && 'opacity-0')} />
       {loading && <RoutePreview points={points} />}
-      {!loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} />}
+      {!loading && map && points && points.length > 1 && <RoutePlayback map={map} points={points} timestamps={properties.timestamps} />}
       {!loading && settings.mode !== 'vector' && (
         <div className="absolute bottom-0 right-0 max-w-full bg-white/90 px-2 text-[10px] text-stone-700">
           {settings.mode === 'raster' && <span>{settings.credit} · </span>}
