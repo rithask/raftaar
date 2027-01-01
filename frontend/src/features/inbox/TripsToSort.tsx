@@ -1,3 +1,4 @@
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { CaretRight, Check, MapTrifold } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
@@ -6,7 +7,7 @@ import { type Trip, type Vehicle } from '@/lib/types'
 import { useSave } from '@/lib/useSave'
 import { vehicleNames } from '@/lib/vehicles'
 import { KindIcon } from '@/features/vehicle/VehicleArt'
-import { Button, Card, Chip, ErrorText, popSpring, Section, Spinner, softSpring } from '@/ui'
+import { Button, Card, Chip, popSpring, Section, softSpring } from '@/ui'
 import { loadTripMap, TripSheet } from './TripSheet'
 import { byDay } from './byDay'
 import { cardMotion } from './cardMotion'
@@ -20,7 +21,9 @@ function movementLabel(trip: Trip) {
 }
 
 /** Trips by day. Tap a vehicle on a trip, or pick several and put them all on one vehicle. */
-export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehicle[] }) {
+export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[]; vehicles: Vehicle[] }) {
+  const pendingChanges = usePendingChanges()
+  const trips = useMemo(() => importedTrips.filter(trip => !pendingChanges.has(`trip:${trip.id}`)), [importedTrips, pendingChanges])
   const [preview, setPreview] = useState<Trip | null>(null)
   const [picked, setPicked] = useState<number[]>([])
   const vehicleName = vehicleNames(vehicles)
@@ -28,7 +31,7 @@ export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehi
     (assignment: { ids: number[]; vehicleId: number | null }) => inboxRequests.assignTrips(assignment.ids, assignment.vehicleId).then(() => assignment),
     {
       refresh: refresh.inbox,
-      onDone: () => { setPicked([]); setPreview(null) },
+      pendingChanges: assignment => assignment.ids.map(tripId => `trip:${tripId}`),
       done: ({ ids, vehicleId }) => `${ids.length === 1 ? 'Trip' : `${ids.length} trips`} ${vehicleId ? `added to ${vehicleName(vehicleId)}` : 'marked not mine'}`,
       undo: ({ ids }) => inboxRequests.unassignTrips(ids),
     },
@@ -40,11 +43,14 @@ export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehi
     void loadTripMap().catch(() => { /* The sheet shows a retry if loading fails. */ })
   }
 
+  function assignTrips(tripIds: number[], vehicleId: number | null) {
+    setPicked([])
+    setPreview(null)
+    assign.mutate({ ids: tripIds, vehicleId })
+  }
+
   function assignmentOptions(trip: Trip) {
-    if (assign.isPending && assign.variables?.ids.includes(trip.id)) {
-      return <span role="status" className="flex items-center gap-2 py-1.5 text-sm"><Spinner /> Saving trip…</span>
-    }
-    const assignTrip = (vehicleId: number | null) => !assign.isPending && assign.mutate({ ids: [trip.id], vehicleId })
+    const assignTrip = (vehicleId: number | null) => assignTrips([trip.id], vehicleId)
     return (
       <>
         {vehicles.map((vehicle) => (
@@ -67,18 +73,17 @@ export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehi
           <div className="text-sm">Assign <b className="num">{picked.length}</b> trip{picked.length === 1 ? '' : 's'} to</div>
           <div className="flex flex-wrap gap-2">
             {vehicles.map((vehicle) => (
-              <Button key={vehicle.id} variant="primary" className="!py-1.5" busy={assign.isPending} onClick={() => assign.mutate({ ids: picked, vehicleId: vehicle.id })}>
+              <Button key={vehicle.id} variant="primary" className="!py-1.5" onClick={() => assignTrips(picked, vehicle.id)}>
                 <KindIcon kind={vehicle.kind} size={16} /> {vehicle.name}
               </Button>
             ))}
-            <Button variant="secondary" className="!py-1.5" onClick={() => assign.mutate({ ids: picked, vehicleId: null })}>Not mine</Button>
+            <Button variant="secondary" className="!py-1.5" onClick={() => assignTrips(picked, null)}>Not mine</Button>
             <Button variant="ghost" className="!py-1.5" onClick={() => setPicked([])}>Cancel</Button>
           </div>
         </Card>
         </motion.div>
       )}
       </AnimatePresence>
-      <ErrorText error={assign.error} />
       {days.map(([day, list]) => (
         <div key={day} className="space-y-2">
           <div className="flex items-center justify-between text-xs text-stone-500">
@@ -134,7 +139,6 @@ export function TripsToSort({ trips, vehicles }: { trips: Trip[]; vehicles: Vehi
                 <div className="flex flex-wrap gap-2">{assignmentOptions(preview)}</div>
               </footer>
             )}
-            <ErrorText error={assign.error} />
           </TripSheet>
         )}
       </AnimatePresence>

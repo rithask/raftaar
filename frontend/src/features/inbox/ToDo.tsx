@@ -1,3 +1,4 @@
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { Check, GasPump, MapPin, Receipt, Tray, Warning, X } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link } from 'react-router-dom'
@@ -17,21 +18,24 @@ export type Pending = Inbox['suggestions'][number]
 
 /** Suggestions to add or dismiss, fill-ups to check, and trips to put on a vehicle. */
 export function ToDo({ inbox, vehicles, onConfirm }: { inbox: Inbox; vehicles: Vehicle[]; onConfirm: (suggestion: Pending) => void }) {
+  const pendingChanges = usePendingChanges()
+  const suggestions = inbox.suggestions.filter(item => !pendingChanges.has(`suggestion:${item.suggestion.id}`))
   const dismiss = useSave((suggestion: Suggestion) => inboxRequests.dismiss(suggestion.id), {
+    pendingChanges: suggestion => [`suggestion:${suggestion.id}`],
     refresh: refresh.inbox, done: (_, suggestion) => `${suggestionTitle(suggestion)} dismissed`, undo: (_, suggestion) => inboxRequests.restore(suggestion.id),
   })
   const vehicleName = vehicleNames(vehicles)
-  if (!inbox.trips.length && !inbox.suggestions.length && !inbox.issues.length) return <InboxEmpty />
+  if (!inbox.trips.length && !suggestions.length && !inbox.issues.length) return <InboxEmpty />
 
   return (
     <>
-      {inbox.suggestions.length > 0 && (
+      {suggestions.length > 0 && (
         <Section title="To confirm" className="!space-y-3">
           <AnimatePresence initial={false} mode="popLayout">
-          {inbox.suggestions.map((pending) => (
+          {suggestions.map((pending) => (
             <motion.div key={pending.suggestion.id} {...cardMotion}>
               <SuggestionCard pending={pending} vehicleName={vehicleName} onAdd={() => onConfirm(pending)}
-                dismissing={dismiss.isPending && dismiss.variables.id === pending.suggestion.id} onDismiss={() => dismiss.mutate(pending.suggestion)} />
+                onDismiss={() => dismiss.mutate(pending.suggestion)} />
             </motion.div>
           ))}
           </AnimatePresence>
@@ -55,8 +59,8 @@ export function ToDo({ inbox, vehicles, onConfirm }: { inbox: Inbox; vehicles: V
 }
 
 /** A fill-up or expense found in Hisaab or at a pump stop, to add (with its form) or dismiss. */
-function SuggestionCard({ pending, vehicleName, onAdd, dismissing, onDismiss }: {
-  pending: Pending; vehicleName: (id: number | null) => string | undefined; onAdd: () => void; dismissing: boolean; onDismiss: () => void
+function SuggestionCard({ pending, vehicleName, onAdd, onDismiss }: {
+  pending: Pending; vehicleName: (id: number | null) => string | undefined; onAdd: () => void; onDismiss: () => void
 }) {
   const suggestion = pending.suggestion
   const fuel = suggestion.kind === 'FUEL'
@@ -86,7 +90,7 @@ function SuggestionCard({ pending, vehicleName, onAdd, dismissing, onDismiss }: 
         <Button variant="primary" className="flex-1" onClick={onAdd}>
           <Check size={16} /> {fuel ? `Add fill-up${forVehicle ? ` · ${forVehicle}` : ''}` : 'Add expense'}
         </Button>
-        <Button variant="ghost" busy={dismissing} onClick={onDismiss}><X size={16} /> Dismiss</Button>
+        <Button variant="ghost" onClick={onDismiss}><X size={16} /> Dismiss</Button>
       </div>
     </Card>
   )

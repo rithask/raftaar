@@ -1,3 +1,4 @@
+import { optimisticMutationKey } from './pendingChanges'
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast, undoToast } from '@/ui'
 
@@ -11,8 +12,9 @@ import { toast, undoToast } from '@/ui'
  */
 export function useSave<Input, Result = unknown>(
   save: (input: Input) => Promise<Result>,
-  { refresh, onDone, done, undo, canUndo = () => true }: {
+  { refresh, onDone, done, undo, canUndo = () => true, pendingChanges }: {
     refresh: readonly QueryKey[]
+    pendingChanges?: (input: Input) => string[]
     onDone?: (result: Result) => void
     done?: string | ((result: Result, input: Input) => string | Failed)
     undo?: (result: Result, input: Input) => Promise<unknown>
@@ -34,8 +36,13 @@ export function useSave<Input, Result = unknown>(
 
   return useMutation({
     mutationFn: save,
+    mutationKey: pendingChanges ? optimisticMutationKey : undefined,
+    onMutate: pendingChanges,
+    onError: error => {
+      if (pendingChanges) toast(error instanceof Error ? error.message : 'Could not save changes', 'bad')
+    },
     onSuccess: (result, input) => {
-      void refetch()
+      const refreshed = refetch()
       if (done) {
         const said = typeof done === 'function' ? done(result, input) : done
         if (typeof said !== 'string') toast(said.failed, 'bad')
@@ -43,6 +50,7 @@ export function useSave<Input, Result = unknown>(
         else toast(said)
       }
       onDone?.(result)
+      if (pendingChanges) return refreshed.then(() => undefined)
     },
   })
 }

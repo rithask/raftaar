@@ -1,3 +1,4 @@
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { ArrowCounterClockwise, Checks, GasPump, Path, Receipt } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 import { money, time } from '@/lib/format'
@@ -17,11 +18,13 @@ import { tripPlaces, tripTitle, tripWhen } from '@/lib/trips'
  * of it and opens the vehicle it went to; what can be is put back in To do with one tap.
  */
 export function HandledList({ vehicles }: { vehicles: Vehicle[] }) {
+  const pendingChanges = usePendingChanges()
   const handled = useHandled()
   const putBack = useSave(
     (item: Handled) => (item.trip ? inboxRequests.unassignTrips([item.trip.id]) : inboxRequests.restore(item.suggestion!.id)),
     {
       refresh: refresh.inbox,
+      pendingChanges: item => [`restore:${keyOf(item)}`],
       done: (_, item) => `${item.trip ? 'Trip' : suggestionTitle(item.suggestion!)} back in To do`,
       // back as it was: a trip on its vehicle (or not mine), a suggestion dismissed. One that was added can't be
       // added again from a toast (that takes the form), so it has no Undo.
@@ -30,7 +33,7 @@ export function HandledList({ vehicles }: { vehicles: Vehicle[] }) {
     },
   )
   const vehicleName = vehicleNames(vehicles)
-  const days = useMemo(() => byDay(handled.data?.pages.flatMap((page) => page.items) ?? [], (item) => item.at), [handled.data])
+  const days = useMemo(() => byDay(handled.data?.pages.flatMap((page) => page.items).filter(item => !pendingChanges.has(`restore:${keyOf(item)}`)) ?? [], (item) => item.at), [handled.data, pendingChanges])
 
   if (handled.isLoading) return <ListSkeleton />
   if (handled.error) return <ErrorText error={handled.error} />
@@ -47,7 +50,7 @@ export function HandledList({ vehicles }: { vehicles: Vehicle[] }) {
           <List>
             {items.map((item) => (
               <HandledRow key={keyOf(item)} item={item} vehicleName={vehicleName}
-                restoring={putBack.isPending && keyOf(putBack.variables) === keyOf(item)} onRestore={() => putBack.mutate(item)} />
+                onRestore={() => putBack.mutate(item)} />
             ))}
           </List>
         </section>
@@ -61,8 +64,8 @@ export function HandledList({ vehicles }: { vehicles: Vehicle[] }) {
 
 const keyOf = (item: Handled) => (item.trip ? `trip:${item.trip.id}` : `suggestion:${item.suggestion!.id}`)
 
-function HandledRow({ item, vehicleName, restoring, onRestore }: {
-  item: Handled; vehicleName: (id: number | null) => string | undefined; restoring: boolean; onRestore: () => void
+function HandledRow({ item, vehicleName, onRestore }: {
+  item: Handled; vehicleName: (id: number | null) => string | undefined; onRestore: () => void
 }) {
   const { suggestion, trip, vehicleId } = item
   const fuel = suggestion?.kind === 'FUEL'
@@ -91,7 +94,7 @@ function HandledRow({ item, vehicleName, restoring, onRestore }: {
           ? <VehicleLink vehicleId={vehicleId} className={`flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 ${item.restorable ? 'pr-2' : 'pr-4'} ${rowPress}`}>{text}</VehicleLink>
           : <div className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2">{text}</div>}
         {item.restorable && (
-          <Button variant="ghost" className="mr-2 shrink-0 !px-2.5 !py-1.5 text-xs" busy={restoring} onClick={onRestore} aria-label={`Put ${title} back in To do`}>
+          <Button variant="ghost" className="mr-2 shrink-0 !px-2.5 !py-1.5 text-xs" onClick={onRestore} aria-label={`Put ${title} back in To do`}>
             <ArrowCounterClockwise size={14} /> To do
           </Button>
         )}

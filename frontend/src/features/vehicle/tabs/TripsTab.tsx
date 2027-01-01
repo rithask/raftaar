@@ -1,3 +1,4 @@
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { Path } from '@phosphor-icons/react'
 import { useTripHistory } from '../useTripHistory'
 import { dateTime, km } from '@/lib/format'
@@ -9,18 +10,23 @@ import { refresh } from '@/lib/queries'
 import { inboxRequests } from '@/features/inbox/inboxRequests'
 
 export function TripsTab({ vehicleId }: { vehicleId: number }) {
+  const pendingChanges = usePendingChanges()
   const history = useTripHistory(vehicleId)
   const unassign = useSave((trip: Trip) => inboxRequests.unassignTrips([trip.id]), {
+    pendingChanges: trip => [`restore:trip:${trip.id}`],
     refresh: refresh.inbox, done: 'Moved back to Inbox', undo: (_, trip) => inboxRequests.assignTrips([trip.id], trip.vehicleId),
   })
   if (history.isPending) return <ListSkeleton />
   if (!history.data) return <ErrorText error={history.error} />
-  const trips = history.data.pages.flatMap(month => month.items)
+  const loaded = history.data.pages.flatMap(month => month.items)
+  const trips = loaded.filter(trip => !pendingChanges.has(`restore:trip:${trip.id}`))
   const totals = history.data.pages[0].totals
   if (!trips.length || !totals) return <EmptyState icon={<Path size={40} />} title="No trips">Trips you assign to this vehicle in the Inbox show up here.</EmptyState>
-  const totalKilometres = (totals.distanceMeters ?? 0) / 1000
+  const removing = loaded.filter(trip => pendingChanges.has(`restore:trip:${trip.id}`))
+  const removedMeters = removing.reduce((distance, trip) => distance + trip.distanceM, 0)
+  const totalKilometres = ((totals.distanceMeters ?? 0) - removedMeters) / 1000
   return (
-    <Section title="Trips" meta={`${totals.tripCount} · ≈ ${km(totalKilometres)}`}>
+    <Section title="Trips" meta={`${totals.tripCount - removing.length} · ≈ ${km(totalKilometres)}`}>
       <List>
         {trips.map((trip) => (
           <div key={trip.id} className="flex items-center gap-3 px-4 py-3">
