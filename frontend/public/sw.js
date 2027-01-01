@@ -35,6 +35,8 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(networkFirst(req, APP, '/'))
+  } else if (/^\/api\/vehicles\/\d+\/image$/.test(url.pathname) && url.searchParams.has('v')) {
+    e.respondWith(cacheFirst(req, DATA))
   } else if (url.pathname.startsWith('/api/')) {
     e.respondWith(networkFirst(req, DATA))
   } else if (url.pathname.startsWith('/assets/')) {
