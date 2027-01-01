@@ -39,29 +39,38 @@ export function VehicleForm({ open, onClose, vehicle }: { open: boolean; onClose
   const fileRef = useRef<HTMLInputElement>(null)
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((o) => ({ ...o, [k]: v }))
 
+  function vehicleDetails() {
+    return {
+      ...form,
+      year: num(form.year),
+      tankCapacity: num(form.tankCapacity),
+      purchaseOdometer: num(form.purchaseOdometer),
+      purchasePrice: num(form.purchasePrice),
+      purchaseDate: form.purchaseDate || null,
+      soldOn: form.soldOn || null,
+      salePrice: num(form.salePrice),
+      saleOdometer: num(form.saleOdometer),
+    }
+  }
+
   const save = useSave(async () => {
-      const body = {
-        ...form,
-        year: num(form.year),
-        tankCapacity: num(form.tankCapacity),
-        purchaseOdometer: num(form.purchaseOdometer),
-        purchasePrice: num(form.purchasePrice),
-        purchaseDate: form.purchaseDate || null,
-        soldOn: form.soldOn || null,
-        salePrice: num(form.salePrice),
-        saleOdometer: num(form.saleOdometer),
-      }
-      const saved = vehicle ? await api<Vehicle>(`/vehicles/${vehicle.id}`, { method: 'PUT', body }) : await api<Vehicle>('/vehicles', { body })
-      if (photo) {
-        const form = new FormData()
-        form.append('file', photo, 'photo.jpg')
-        await api(`/vehicles/${saved.id}/image`, { method: 'PUT', form })
-      }
-      return saved
-    }, { refresh: refresh.vehicles, onDone: (saved) => {
+    const body = vehicleDetails()
+    const saved = vehicle ? await api<Vehicle>(`/vehicles/${vehicle.id}`, { method: 'PUT', body }) : await api<Vehicle>('/vehicles', { body })
+    if (photo) {
+      const upload = new FormData()
+      upload.append('file', photo, 'photo.jpg')
+      await api(`/vehicles/${saved.id}/image`, { method: 'PUT', form: upload })
+    }
+    return saved
+  }, {
+    previewRecord: () => vehicle ? { kind: 'vehicle', vehicle: { ...vehicle, ...vehicleDetails() } } : undefined,
+    refresh: refresh.vehicles,
+    onDone: saved => {
       onClose()
       if (!vehicle) nav(`/vehicles/${saved.id}`)
-    }, done: vehicle ? 'Saved' : (v) => `${v.name} added` })
+    },
+    done: vehicle ? 'Saved' : saved => `${saved.name} added`,
+  })
   const removePhoto = useSave(() => api(`/vehicles/${vehicle!.id}/image`, { method: 'DELETE' }), { refresh: refresh.vehicles, done: 'Photo removed' })
 
   const pick = async (file?: File) => {
