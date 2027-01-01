@@ -89,7 +89,11 @@ browser under the signed-in username. Cancel a waiting batch from the banner.
 Raftaar retries on reconnect, on launch and every 30 seconds while the app is open.
 A conflicting decision rejects the entire batch. Review the trips again in the Inbox.
 Clearing site data removes unsent changes. Offline queuing also works for new fill-ups.
-Other edits require a connection.
+New expenses, service logs and manual odometer readings also work offline. They use
+IndexedDB and a submission identifier to prevent duplicate records after a lost response.
+The banner shows waiting records and any validation errors. Browsers with Background Sync
+can send these three kinds of records after the app closes. Otherwise, reopen the app
+or bring it to the foreground. Edits, category changes and merges require a connection.
 
 The blue line connects GPS samples in time order, so gaps can appear as straight lines.
 Choose **Points** to see individual samples or **Line** to hide them. The choice is remembered
@@ -101,8 +105,36 @@ accuracy worse than 50 metres. Long tracks may stop early. If GPS history is una
 the saved endpoints can still appear.
 
 Use **Play route** or drag the slider to explore a track with at least two distinct
-samples. Playback takes 20 seconds and follows distance along the recorded line.
-The percentage measures route distance. It does not indicate actual speed or elapsed time.
+samples. Playback takes 20 seconds at 1×. With increasing GeoPulse timestamps the clock
+shows recorded time. Otherwise the percentage shows distance along the line.
+Choose 0.5×, 1× or 2×, turn on **Follow**, or expand the map without restarting playback.
+
+### Review trips and vehicle insights
+
+- In the Inbox, similar trips can suggest a vehicle. Raftaar compares both directions
+  using rounded endpoint coordinates and movement type among up to 500 recent assigned
+  trips on active vehicles. It requires at least three matches and a 75% majority.
+  The suggestion itself does not assign the trip.
+- Open **Vehicle → Trips** to explore the timeline. Tap a row to replay it, choose
+  Personal, Work or Commute, or enter your own category and save. Filters apply to
+  loaded months. Load earlier months to bring more trips into view.
+- Open the later of two consecutive trips no more than 30 minutes apart to merge
+  them. **Separate trips** reverses this. Original records, totals and odometer
+  calculations stay intact. Load both months to see a complete cross-month pair.
+- **Show route heatmap** requests GPS samples for up to eight recent matching trips.
+  Each trip contributes once per small grid cell so long stops have less influence.
+- Under **Garage → Dashboard → Customize**, toggle widgets and use the arrows to
+  reorder them. The layout is local to the browser. Compare monthly spending, mileage
+  and running costs across active vehicles.
+- **Fuel** estimates the next fill from the median distance between recent fills and
+  your driving pace. It requires three usable intervals. Mileage 20% above or below
+  the recent median is flagged for review. **Upkeep** shows projected dates for
+  distance-based reminders. Estimates depend on the records available.
+- **Spend** separates fuel, service, insurance expenses and other spending. Pick a
+  3, 6 or 12 month window and move the slider to inspect a month.
+- Use **Quick add** to select a vehicle and log a record. Pull down from the top
+  of a page to refresh. **Settings → Performance** keeps up to 30 slow events in
+  the current tab, without request parameters or record identifiers.
 
 ### Change the map provider
 
@@ -175,6 +207,10 @@ The tests use Chromium and the Spring app at `127.0.0.1:8091`. They measure dial
 visibility and animation frame intervals, exercise real PostgreSQL updates and simulate
 GPS samples, a vehicle suggestion, a failed read and the vibration API. Full offline
 reload requires the production service worker. Development mode disables it.
+The suite also compares light and dark quick-add screenshots using pixelmatch.
+Inspect visual differences in `frontend/dist`. After reviewing an intentional
+change, use `UPDATE_SCREENSHOTS=1 npm run test:browser` in the frontend directory
+to update the baselines. Use a fresh fixture database for the expanded seed data.
 
 ## Releases
 

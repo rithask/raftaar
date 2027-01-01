@@ -7,6 +7,13 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ### Added
 
+- Vehicle trip timeline with category filters, reversible short-stop merges and route heatmaps.
+- Recurring-route suggestions, full-screen maps, adjustable playback speed and camera following.
+- Customizable dashboard, vehicle comparison, quick add and pull-to-refresh.
+- Fuel and maintenance forecasts, mileage outlier alerts and monthly spending by category.
+- Offline submission of new expenses, service logs and odometer readings with visible sync status.
+- Session performance diagnostics in Settings.
+
 - Open a GeoPulse trip in the Inbox to review its map and details before assigning it.
   Settings → Maps lets you switch from OpenStreetMap to custom raster or vector maps.
 
