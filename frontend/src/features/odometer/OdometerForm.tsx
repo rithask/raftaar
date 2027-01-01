@@ -1,3 +1,4 @@
+import { usePendingChanges } from '@/lib/pendingChanges'
 import { Trash } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { api } from '@/lib/api'
@@ -41,8 +42,9 @@ export const readAt = (reading: OdometerReading) => (reading.source === 'FUEL' |
  */
 export function OdometerHistory({ vehicleId, odometer }: { vehicleId: number; odometer?: Odometer }) {
   const rows = useOdometerHistory(vehicleId)
-  const remove = useSave((id: number) => api(`/odometer/${id}`, { method: 'DELETE' }), { refresh: refresh.vehicleRecords, done: 'Reading removed' })
-  const list = rows.data ?? []
+  const remove = useSave((id: number) => api(`/odometer/${id}`, { method: 'DELETE' }), { refresh: refresh.vehicleRecords, pendingChanges: readingId => [`reading:${readingId}`], done: 'Reading removed' })
+  const pendingChanges = usePendingChanges()
+  const list = (rows.data ?? []).filter(reading => reading.source !== 'MANUAL' || !pendingChanges.has(`reading:${reading.id}`))
   if (!list.length) return null
   const chart = [...list].reverse().map((reading) => ({ t: new Date(reading.at).getTime(), km: reading.odometer }))
   const spansTime = chart.length >= 2 && chart[chart.length - 1].t - chart[0].t >= DAY
