@@ -1,4 +1,4 @@
-import { VehicleComparison } from './VehicleComparison'
+import { Dashboard } from './Dashboard'
 import { useQueuedTrips } from '@/app/TripQueueProvider'
 import { LoadFailure } from '@/ui/feedback'
 import { Bell, CaretRight, GasPump, Gauge, MagnifyingGlass, Plus, Scroll, Tray, Warning } from '@phosphor-icons/react'
@@ -75,7 +75,7 @@ export function GaragePage() {
         </motion.div>
       )}
 
-      {active.length > 1 && <Section title="Compare vehicles" meta="This month"><Card padded><VehicleComparison vehicles={active} /></Card></Section>}
+      {active.length > 0 && <Dashboard vehicles={active} />}
       {retired.length > 0 && (
         <Section title="Sold or retired">
           <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
