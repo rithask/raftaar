@@ -5,6 +5,11 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ## [Unreleased]
 
+### Added
+
+- Open a GeoPulse trip in the Inbox to review its map and details before assigning it.
+  Settings → Maps lets you switch from OpenStreetMap to custom raster or vector maps.
+
 ## [0.10.1] - 2026-11-29
 
 ### Changed
