@@ -105,7 +105,9 @@ public class GeoPulseSync extends SyncJob {
             if (suggestions.fromStop(stay.timestamp(), stay.stayDuration(), stay.latitude(), stay.longitude()).isPresent()) stops++;
         }
         for (Trip trip : trips.findByStopsCheckedFalseAndStatusNot(Trip.Status.IGNORED)) {
-            stops += stopsInTrip(trip);
+            int detected = stopsInTrip(trip);
+            if (detected < 0) continue;
+            stops += detected;
             trip.stopsChecked = true;
             trips.save(trip);
         }
@@ -183,7 +185,7 @@ public class GeoPulseSync extends SyncJob {
             return found;
         } catch (Exception e) {
             Failures.log(log, "GeoPulse points for trip " + trip.id, e);
-            return 0;
+            return -1;
         }
     }
 

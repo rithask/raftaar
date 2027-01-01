@@ -90,7 +90,10 @@ public class HisaabSync extends SyncJob {
         String cursor = null;
         do {
             var page = client.changes(cursorTime, since, cursor);
-            if (page == null || page.data() == null) break;
+            if (page == null || page.data() == null) throw new IllegalStateException("Incomplete Hisaab response");
+            if (page.hasMore() && (page.nextCursor() == null || page.nextCursor().isBlank() || page.nextCursor().equals(cursor))) {
+                throw new IllegalStateException("Incomplete Hisaab page. Retry from the last successful import.");
+            }
             log.debug("Hisaab changes page: {} payments{}", page.data().size(), page.hasMore() ? ", more to come" : "");
             for (var payment : page.data()) {
                 if (payment.updatedAt() != null && (newest == null || payment.updatedAt().toInstant().isAfter(newest))) newest = payment.updatedAt().toInstant();
