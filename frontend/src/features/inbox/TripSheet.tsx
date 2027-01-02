@@ -1,3 +1,4 @@
+import { RouteExport } from './RouteExport'
 import { TripCategory } from './TripCategory'
 import { RoutePreview } from './RoutePreview'
 import type { Position } from './TripMap'
@@ -166,6 +167,7 @@ export function TripSheet({ trip, movement, onClose, children }: TripSheetProper
           </div>
           {children}
           <TripCategory trip={trip} />
+          {route && route.points.length > 1 && !failed && !loading && <RouteExport identifier={trip.id} route={route} />}
         </div>
       </div>
     </BottomSheet>
