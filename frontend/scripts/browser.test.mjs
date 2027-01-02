@@ -788,3 +788,29 @@ test('phase five health, maintenance, routes and search filters', async () => {
   await page.getByLabel('Filter vehicle').selectOption('2')
   await page.getByText(/Nothing has/).waitFor()
 })
+
+test('phase five phone sheet snaps down, expands and closes', async () => {
+  page = await browser.newPage({ viewport: { width: 375, height: 680 }, reducedMotion: 'reduce' })
+  await signIn()
+  await page.goto(origin + '/inbox')
+  await tripButtons().first().click()
+  const handle = page.locator('dialog .touch-none').first()
+  await handle.waitFor()
+  async function drag(distance) {
+    const bounds = await handle.boundingBox()
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 10 + distance, { steps: 12 })
+    await page.waitForTimeout(140)
+    await page.mouse.up()
+  }
+  await page.getByLabel("Trip category").waitFor()
+  await page.waitForLoadState("networkidle")
+  const initial = (await handle.boundingBox()).y
+  await drag(65)
+  await page.waitForFunction(top => document.querySelector('dialog .touch-none').getBoundingClientRect().top > top + 150, initial)
+  await drag(-75)
+  await page.waitForFunction(top => Math.abs(document.querySelector('dialog .touch-none').getBoundingClientRect().top - top) < 5, initial)
+  await drag(450)
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+})
