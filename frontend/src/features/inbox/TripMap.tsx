@@ -70,6 +70,7 @@ export default function TripMap(properties: TripMapProperties) {
   const [map, setMap] = useState<Map>()
   const [styleReady, setStyleReady] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [terrain, setTerrain] = useState(false)
   const [failure, setFailure] = useState('')
 
   useEffect(() => {
@@ -141,10 +142,29 @@ export default function TripMap(properties: TripMapProperties) {
     }
   }, [map, styleReady, points, showPoints, heatmap])
 
+  const elevationSource = map && styleReady && settings.mode === 'vector'
+    ? Object.entries(map.getStyle().sources).find(([, source]) => source.type === 'raster-dem')?.[0] : undefined
+
+  useEffect(() => {
+    if (!map || !elevationSource || !terrain || !properties.expanded) return
+    const original = map.getTerrain()
+    const pitch = map.getPitch()
+    map.setTerrain({ source: elevationSource, exaggeration: 1.2 })
+    map.easeTo({ pitch: 55, duration: 400 })
+    return () => {
+      map.setTerrain(original ?? null)
+      map.jumpTo({ pitch })
+    }
+  }, [map, terrain, elevationSource, properties.expanded])
+
   const analysis = useRouteAnalysis(map, points, properties.timestamps, styleReady && !heatmap)
   return (
     <>
       <div ref={container} className={cx('!absolute inset-0 text-stone-900 transition-opacity duration-200', loading && 'opacity-0')} />
+      {properties.expanded && elevationSource && (
+        <button className="absolute left-3 top-[calc(7rem+env(safe-area-inset-top))] rounded-xl bg-white px-3 py-2 text-xs font-medium text-stone-900 shadow-md"
+          aria-pressed={terrain} onClick={() => setTerrain(!terrain)}>{terrain ? 'Flat map' : '3D terrain'}</button>
+      )}
       {properties.expanded && analysis.available && (
         <button className="absolute left-3 top-[calc(4rem+env(safe-area-inset-top))] rounded-xl bg-white/95 px-3 py-2 text-xs font-medium text-stone-900 shadow-md"
           aria-pressed={analysis.showSpeed} onClick={() => analysis.setShowSpeed(!analysis.showSpeed)}>
