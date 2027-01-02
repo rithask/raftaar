@@ -46,6 +46,12 @@ public class InboxController {
     public record UndoAdd(Long recordId) {}
 
     public record Category(String name) {}
+    public record Categories(List<Long> tripIds, String name) {}
+
+    @PutMapping("/trips/categories")
+    public void categorize(@RequestBody Categories request) {
+        trips.changeCategories(request.tripIds(), request.name());
+    }
 
     @PutMapping("/trips/{id}/category")
     public void changeCategory(@PathVariable Long id, @RequestBody Category category) {

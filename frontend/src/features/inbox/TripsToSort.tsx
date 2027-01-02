@@ -1,3 +1,4 @@
+import { api } from '@/lib/api'
 import { useTripQueue, useQueuedTrips } from '@/app/TripQueueProvider'
 import type { TripAssignment } from '@/lib/tripQueue'
 import { unreachable } from '@/lib/outbox'
@@ -32,6 +33,13 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
   const trips = useMemo(() => importedTrips.filter(trip => !queuedTrips.has(trip.id) && !pendingChanges.has(`trip:${trip.id}`)), [importedTrips, pendingChanges, queuedTrips])
   const [preview, setPreview] = useState<Trip | null>(null)
   const [picked, setPicked] = useState<number[]>([])
+  const [category, setCategory] = useState('')
+  const categorize = useSave(() => api('/trips/categories', {
+    method: 'PUT', body: { tripIds: picked, name: category.trim() },
+  }), {
+    refresh: refresh.inbox, done: 'Trip categories updated',
+    onDone: () => { setPicked([]); setCategory('') },
+  })
   const vehicleName = vehicleNames(vehicles)
   const assign = useSave(
     async (assignment: TripAssignment) => {
@@ -103,6 +111,12 @@ export function TripsToSort({ trips: importedTrips, vehicles }: { trips: Trip[];
             <Button variant="secondary" className="!py-1.5" onClick={() => assignTrips(picked, null)}>Not mine</Button>
             <Button variant="ghost" className="!py-1.5" onClick={() => setPicked([])}>Cancel</Button>
           </div>
+          <div className="flex items-center gap-2 border-t border-divider pt-2">
+            <input className="min-w-0 flex-1 rounded-xl bg-stone-500/10 p-2 text-base" aria-label="Bulk category"
+              maxLength={48} placeholder="Category for selection" value={category} onChange={event => setCategory(event.target.value)} />
+            <Button disabled={!category.trim() || picked.length > 500} busy={categorize.isPending} onClick={() => categorize.mutate(undefined)}>Apply</Button>
+          </div>
+          {picked.length > 500 && <p className="text-xs text-caption">Select up to 500 trips to categorize.</p>}
         </Card>
         </motion.div>
       )}

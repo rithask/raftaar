@@ -28,6 +28,18 @@ public class Trips {
     }
 
     @Transactional
+    public void changeCategories(List<Long> identifiers, String name) {
+        if (identifiers == null || identifiers.isEmpty() || identifiers.size() > 500)
+            throw new IllegalArgumentException("Select between 1 and 500 trips.");
+        var records = trips.findAllById(identifiers);
+        if (records.size() != identifiers.size() || records.stream().anyMatch(trip -> trip.status != Trip.Status.PENDING))
+            throw new IllegalArgumentException("Some trips have changed. Refresh the inbox.");
+        String category = name == null ? "" : name.strip();
+        if (category.length() > 48) throw new IllegalArgumentException("Use at most 48 characters.");
+        records.forEach(trip -> trip.category = category.isEmpty() ? null : category);
+    }
+
+    @Transactional
     public void changeCategory(Long id, String name) {
         Trip trip = trips.require(id, "Trip");
         String category = name == null ? "" : name.strip();
