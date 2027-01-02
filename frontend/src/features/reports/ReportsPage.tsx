@@ -6,9 +6,9 @@ import { DrivingPatterns } from './DrivingPatterns'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/lib/api'
-import { km, money } from '@/lib/format'
+import { ReportMetrics } from './ReportMetrics'
 import { keys, useVehicles } from '@/lib/queries'
-import { Card, ErrorText, PageHeader, PageSkeleton } from '@/ui'
+import { ErrorText, PageHeader } from '@/ui'
 
 const months = Array.from({ length: 12 }, (_, index) =>
   new Date(2000, index).toLocaleString('en', { month: 'short' }))
@@ -50,21 +50,19 @@ export default function ReportsPage() {
         </select>
       </div>
       <ErrorText error={vehicles.error ?? report.error} />
-      {vehicles.isLoading || report.isLoading ? <PageSkeleton /> : !activities.length ?
+      {vehicles.isLoading || report.isLoading ? <div role="status" aria-label="Loading report" className="grid grid-cols-2 gap-3 motion-safe:animate-pulse lg:grid-cols-4">
+        {[1, 2, 3, 4].map(index => <div key={index} className="h-20 rounded-2xl bg-panel" />)}
+        <div className="col-span-full h-64 rounded-2xl bg-panel" />
+      </div> : !activities.length ?
         <p className="py-12 text-center text-caption">No activity for this period</p> : <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Object.entries({ Spending: money(spending), Distance: km(distance), Trips: trips.length,
-              'Next 12 months': money(spending * 12 / elapsedMonths) }).map(([label, value]) =>
-              <Card padded key={label}>
-                <p className="text-xs text-caption">{label}</p>
-                <p className="num mt-1 break-words text-lg font-semibold">{value}</p>
-              </Card>)}
-          </div>
+          <ReportMetrics spending={spending} distance={distance} trips={trips.length} months={elapsedMonths} />
           <p className="text-xs text-caption">Projection uses spending across {elapsedMonths} calendar {elapsedMonths === 1 ? 'month' : 'months'}, including partial months and one-off costs.</p>
+          <div className="grid items-start gap-4 xl:grid-cols-2">
           <DrivingPatterns trips={trips} />
           <FuelTrends activities={activities} />
           <ServiceTrends activities={activities} />
           <ActivityCalendar key={`${vehicleId}-${year}-${month}`} activities={activities} />
+          </div>
         </>}
     </div>
   )
