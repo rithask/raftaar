@@ -49,9 +49,11 @@ public class Alerts extends SyncJob {
     private final TripRepo trips;
     private final SuggestionRepo suggestions;
     private final VehicleStats stats;
+    private final DeliverySchedule delivery;
+    private volatile boolean deferred;
 
     public Alerts(Notifications notifier, VehicleRepo vehicles, ReminderRepo reminders, DocumentRepo documents, TripRepo trips,
-                  SuggestionRepo suggestions, VehicleStats stats, SyncLog syncLog) {
+                  SuggestionRepo suggestions, VehicleStats stats, SyncLog syncLog, DeliverySchedule delivery) {
         super(syncLog);
         this.notifier = notifier;
         this.vehicles = vehicles;
@@ -60,11 +62,21 @@ public class Alerts extends SyncJob {
         this.trips = trips;
         this.suggestions = suggestions;
         this.stats = stats;
+        this.delivery = delivery;
     }
 
     @Scheduled(cron = "${app.alerts.cron:0 0 9 * * *}")
     void scheduled() {
-        runOnSchedule();
+        deferred = delivery.quietNow();
+        if (!deferred) runOnSchedule();
+    }
+
+    @Scheduled(cron = "0 1 * * * *")
+    void deliverDeferred() {
+        if (deferred && !delivery.quietNow()) {
+            deferred = false;
+            runOnSchedule();
+        }
     }
 
     @Override

@@ -1,3 +1,4 @@
+import { DeliveryPreferences } from './DeliveryPreferences'
 import { BellSimple, Plus } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
@@ -30,6 +31,7 @@ export function NotificationsSection() {
   return (
     <section className="space-y-5">
       <ThisDevice state={device} />
+      <DeliveryPreferences />
       <Section title="Also sent to" meta={count ? String(count) : undefined} action={!adding && <AddLink label="Add channel" onClick={() => setAdding(true)} />}>
         {channels.isLoading ? <Loading /> : count > 0 ? (
           <List label="Where notifications go">
