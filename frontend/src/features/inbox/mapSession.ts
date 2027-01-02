@@ -80,3 +80,7 @@ export function releaseMap(session: MapSession) {
   idleSession = session
   disposalTimer = window.setTimeout(disposeIdleMap, session.failed ? 0 : 45_000)
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) disposeIdleMap()
+})
