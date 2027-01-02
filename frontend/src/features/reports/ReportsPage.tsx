@@ -58,10 +58,10 @@ export default function ReportsPage() {
           <ReportMetrics spending={spending} distance={distance} trips={trips.length} months={elapsedMonths} />
           <p className="text-xs text-caption">Projection uses spending across {elapsedMonths} calendar {elapsedMonths === 1 ? 'month' : 'months'}, including partial months and one-off costs.</p>
           <div className="grid items-start gap-4 xl:grid-cols-2">
-          <DrivingPatterns trips={trips} />
-          <FuelTrends activities={activities} />
-          <ServiceTrends activities={activities} />
-          <ActivityCalendar key={`${vehicleId}-${year}-${month}`} activities={activities} />
+            <DrivingPatterns trips={trips} />
+            <FuelTrends activities={activities} />
+            <ServiceTrends activities={activities} />
+            <ActivityCalendar key={`${vehicleId}-${year}-${month}`} activities={activities} />
           </div>
         </>}
     </div>

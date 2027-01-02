@@ -14,7 +14,7 @@ export function DrivingPatterns({ trips }: { trips: Activity[] }) {
   return (
     <Card padded>
       <h2 className="mb-4 font-semibold">Driving patterns</h2>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-1">
         <Distribution labels={['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']} values={weekdays} format={km} />
         <Distribution labels={['00–06 h', '06–12 h', '12–18 h', '18–24 h']} values={periods} format={km} />
       </div>
