@@ -7,6 +7,12 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ### Added
 
+- Vehicle range, service interval predictions, monthly health indicators and recurring journey comparisons.
+- Speed colours, estimated stops, terrain controls, offline vector archives and GPX and GeoJSON exports.
+- Local receipt scanning, search filters, shared trip categories, route previews and automation history.
+- Quiet hours, monthly summaries, connection tests, backup retention and correction of refused offline entries.
+- Shared vehicle photo transitions, phone sheet snap positions and desktop report columns.
+
 - Reports with monthly and yearly totals, a calendar, fuel and service trends, driving patterns and spending projections.
 - Opt-in route assignment, recurring expenses, duplicate warnings, sync history and verified database backups.
 - Offline raster PMTiles, fullscreen speed and elevation profiles, dashboard dragging, theme choices and keyboard commands.

@@ -165,9 +165,10 @@ Raftaar draws the GPS track locally in the browser.
 
 ### Offline regions and playback
 
-In **Settings → Maps**, choose **Offline · Raster PMTiles**, pick a PMTiles v3 file
-containing 256 px PNG, JPEG or WebP tiles, enter the required provider credit and
-save. Use a region licensed for offline use. Raftaar does not bulk-download tiles.
+In **Settings → Maps**, choose **Offline · Raster or vector PMTiles**, pick a PMTiles v3 file
+containing 256 px PNG, JPEG or WebP tiles or MVT tiles with `vector_layers`
+metadata. Enter the required provider credit and save. Offline vector maps use
+a built-in style for lines and polygons without external fonts or street labels. Use a region licensed for offline use. Raftaar does not bulk-download tiles.
 The archive replaces the previous region in this browser's private file system.
 Use a browser with writable origin-private storage on HTTPS or localhost. Open a
 trip online first to cache the app and route data. Check coverage before travelling.
@@ -176,6 +177,17 @@ Switch providers to go back online. **Remove offline map** deletes the stored ar
 Expand a trip map to follow the route and scrub its profile. Speed is estimated
 from distances between GPS samples with increasing timestamps. Elevation appears
 only for a complete set of altitude readings. GPS noise can cause speed spikes.
+
+- In full screen, **Speed colours** shows estimated speeds below 30, from 30 to
+  under 70 and at least 70 km/h. These colours do not indicate speed limits.
+  A custom MapLibre style with a `raster-dem` elevation source also offers **3D terrain**.
+- Tap a stop marker to see the estimated duration and coordinates. Detection uses
+  three minutes within 40 metres, with no gap over two minutes between samples.
+- **GPX** and **GeoJSON** export all available samples, independent of display
+  simplification. Files contain precise locations and may contain timestamps.
+- On a vehicle’s Trips tab, load earlier months to expand frequent destinations
+  and compare the six latest journeys with the same start and end. Named places
+  take precedence over coordinates rounded to three decimal places.
 
 ## Reports and personalization
 
@@ -190,10 +202,37 @@ Use **Garage → Customize** to drag widgets or reorder with arrows. Press Ctrl+
 or Command+K to find pages, vehicles and add actions. Choose a theme and accent in
 **Settings → Appearance**. Layout and appearance are device preferences.
 
+### Vehicle insights
+
+**Fuel** estimates remaining range after a full tank using recorded capacity,
+average economy and tracked distance. Unrecorded driving or partial fills can
+make estimates unreliable. **Upkeep** projects service dates from at least
+three odometer readings for the same service title and your daily driving pace.
+**Spend** flags spending more than 50% above the recent monthly average and
+sustained mileage drops. Reports divide spending by tracked trip distance.
+
+### Daily workflows
+
+- Drag a tall phone sheet by its handle to preview, expand or dismiss it.
+- Use **Scan receipt** in a new expense to read a printed English title and total.
+  The browser loads the bundled Tesseract engine on demand. The image stays local.
+  Only blank fields are filled. Review the digits before saving.
+- Type a search term and expand **Filter results** to narrow matches by record
+  type, vehicle and earliest date. Filters apply to the returned result set.
+- In Inbox, select up to 500 pending trips and apply a shared category. A later
+  assignment keeps it. Use the trip sheet to change an individual category.
+- For a refused offline expense, service or reading, use **Review and retry**.
+  Correct the entry and retry with its original identifier, or discard it.
+- **Settings → Data → Export** includes assigned trip history in CSV and ZIP
+  downloads. GPS tracks are exported separately from individual trips.
+
 ## Automation and sync
 
 - **Settings → Automation** can assign newly imported journeys when at least
-  five matching decisions agree on one active vehicle. It compares endpoint
+  five matching decisions agree on one active vehicle. Increase the required
+  count up to 50 and preview how many pending trips would match before saving.
+  The preview never changes assignments. Automation history lists up to 50 new
+  automatic decisions and recurring entries. It compares endpoint
   areas in either direction and movement type within the latest 500 eligible trips.
   New automatic decisions are excluded from training. Earlier imports lack this
   distinction. **Inbox → Done → Restore** returns an assignment for review.
@@ -208,6 +247,16 @@ or Command+K to find pages, vehicles and add actions. Choose a theme and accent 
 - Open **Settings → Connections → Sync history** for the last 30 runs and
   retry failed integrations. Up to 200 runs are retained.
 
+- **Test connection** in Connections performs a read-only request for a configured
+  GeoPulse or Hisaab service without advancing sync state.
+- **Settings → Notifications** offers quiet hours in the displayed server time
+  zone. Equal hours disable the window. Scheduled reminders wait until quiet time
+  ends. A restart can clear a deferred reminder before the next daily check.
+  The optional monthly summary sends each active vehicle’s name, distance and
+  spending for the previous calendar month to enabled destinations. Delivery is
+  checked hourly, including after first enabling. One successful destination
+  marks the digest sent for the month.
+
 ## Verified database backups
 
 With Docker Compose, run
@@ -220,8 +269,12 @@ the temporary database. Only verified dumps receive the `.dump` suffix.
 For a local PostgreSQL server run
 `PGDATABASE=raftaar BACKUP_DIRECTORY=./data/backups sh scripts/verified-backup.sh`.
 Use matching PostgreSQL client tools and a role able to create temporary databases.
-Arrange retention, encrypted off-site copies and separate backups of uploaded files
-and configuration. The script keeps old dumps and never replaces the live database.
+In **Settings → Data**, check worker availability, request a backup or set how
+many verified archives to keep. The worker checks for requests every minute.
+The default keeps all archives. A finite count rotates matching Raftaar dump
+files in the backup directory only after a successful verification. The standalone
+script leaves older files untouched. Neither restores over the live database.
+Arrange encrypted off-site copies and separate backups of uploads and configuration.
 
 ## Fuel prices
 
