@@ -557,3 +557,116 @@ test('due schedule logs once and duplicate warning prevents accidental resubmiss
     for (const expense of await expenses()) await page.request.delete(origin + '/api/expenses/' + expense.id)
   }
 })
+
+test('phase five read-only rule preview, backup controls and notification windows', async () => {
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn()
+  await page.goto(origin + '/settings/automation')
+  const minimum = page.getByLabel('Matching trips required')
+  await page.getByText(/pending trips would match/).waitFor()
+  const initial = await minimum.inputValue()
+  for (const threshold of ['10', initial]) {
+    await minimum.selectOption(threshold)
+    if (await button('Save threshold').isEnabled()) {
+      const saved = page.waitForResponse(response => response.url().endsWith('/routes/minimum') && response.request().method() === 'PUT')
+      await button('Save threshold').click()
+      assert.ok((await saved).ok())
+      await page.waitForLoadState('networkidle')
+    }
+  }
+  await page.getByText('Automation history').click()
+  await page.goto(origin + '/settings/data')
+  await page.getByText('Verified database backups').waitFor()
+  await page.getByLabel('Keep verified backups').waitFor()
+  const archive = await page.request.get(origin + '/api/export/trips.csv?vehicleId=1')
+  assert.ok(archive.ok())
+  assert.ok((await archive.text()).split('\n').length >= 730)
+  await page.goto(origin + '/settings/notifications')
+  const start = page.locator('[name=quietStart]')
+  const original = await start.inputValue()
+  for (const hour of ['22', original]) {
+    await start.selectOption(hour)
+    const saved = page.waitForResponse(response => response.url().endsWith('/delivery') && response.request().method() === 'PUT')
+    await button('Save delivery schedule').click()
+    assert.ok((await saved).ok())
+    await page.reload()
+    assert.equal(await start.inputValue(), hour)
+  }
+})
+
+test('phase five OCR extracts the total without uploading a receipt', async () => {
+  page = await browser.newPage({ serviceWorkers: 'block' })
+  await signIn()
+  await button('Quick add').click()
+  await dialogButton('Add expense').click()
+  const receipt = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 760
+    canvas.height = 300
+    const drawing = canvas.getContext('2d')
+    drawing.fillStyle = 'white'
+    drawing.fillRect(0, 0, 760, 300)
+    drawing.fillStyle = 'black'
+    drawing.font = '48px Arial'
+    drawing.fillText('Sunrise Parking', 50, 95)
+    drawing.fillText('TOTAL 450.00', 50, 190)
+    return canvas.toDataURL().split(',')[1]
+  })
+  const writes = []
+  page.on('request', request => {
+    if (request.method() === 'POST') writes.push(request.url())
+  })
+  await page.locator('dialog input[type=file]').setInputFiles({
+    name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(receipt, 'base64'),
+  })
+  await page.getByText(/Check the title and total/).waitFor({ timeout: 20000 })
+  assert.equal(Number(await page.getByLabel('Amount (₹)').inputValue()), 450)
+  assert.deepEqual(writes, [])
+})
+
+test('phase five large route analysis, stop markers, speed colours and downloads', async context => {
+  page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  await signIn()
+  const points = Array.from({ length: 12000 }, (_, index) => ({
+    lat: 11.27 + (index < 240 ? 0 : index / 100000), lng: 75.79,
+    timestamp: new Date(Date.UTC(2026, 11, 1) + index * 1000).toISOString(),
+  }))
+  await page.route('**/api/trips/*/points', route => route.fulfill({ json: points }))
+  await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({ path: 'public/icon-192.png' }))
+  await page.goto(origin + '/inbox')
+  const started = performance.now()
+  await tripButtons().first().click()
+  await button('Full screen map').click()
+  await button('Speed colours').click()
+  const elapsed = performance.now() - started
+  context.diagnostic('12,000 point route ready in ' + Math.round(elapsed) + ' ms')
+  assert.ok(elapsed < 8000)
+  await page.locator('button.maplibregl-marker').first().click()
+  await page.getByText(/Estimated stop/).waitFor()
+  await button('Exit full screen').click()
+  for (const format of ['GPX', 'GeoJSON']) {
+    const downloaded = page.waitForEvent('download')
+    await dialogButton(format).click()
+    const content = await readFile(await (await downloaded).path(), 'utf8')
+    if (format === 'GPX') assert.equal(content.match(/<trkpt /g).length, points.length)
+    else assert.equal(JSON.parse(content).geometry.coordinates.length, points.length)
+  }
+})
+
+test('phase five bulk trip categories are reversible', async () => {
+  page = await browser.newPage()
+  await signIn()
+  await page.goto(origin + '/inbox')
+  const trips = (await (await page.request.get(origin + '/api/inbox')).json()).trips
+  assert.ok(trips.every(trip => !trip.category))
+  try {
+    await button('Select all').click()
+    await page.getByLabel('Bulk category').fill('Test fleet')
+    const saved = page.waitForResponse(response => response.url().endsWith('/trips/categories'))
+    await button('Apply').click()
+    assert.ok((await saved).ok())
+    await page.getByText(/Test fleet/).first().waitFor()
+  } finally {
+    await page.request.put(origin + '/api/trips/categories', { data: { tripIds: trips.map(trip => trip.id), name: '' } })
+  }
+})
