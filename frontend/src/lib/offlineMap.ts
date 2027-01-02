@@ -12,8 +12,14 @@ async function openArchive() {
 export async function installArchive(file: File) {
   const archive = new PMTiles(new FileSource(file))
   const header = await archive.getHeader()
-  if (![TileType.Png, TileType.Jpeg, TileType.Webp].includes(header.tileType)) {
+  if (![TileType.Mvt, TileType.Png, TileType.Jpeg, TileType.Webp].includes(header.tileType)) {
     throw new Error('Choose a PNG, JPEG or WebP raster archive.')
+  }
+  let vectorLayers: string[] | undefined
+  if (header.tileType === TileType.Mvt) {
+    const metadata = await archive.getMetadata() as { vector_layers?: { id: string }[] }
+    vectorLayers = metadata.vector_layers?.map(layer => layer.id).filter(identifier => typeof identifier === 'string')
+    if (!vectorLayers?.length || vectorLayers.length > 100) throw new Error('Missing or excessive vector layers')
   }
   const directory = await navigator.storage.getDirectory()
   const handle = await directory.getFileHandle(archiveName, { create: true })
@@ -21,6 +27,7 @@ export async function installArchive(file: File) {
   active = undefined
   return {
     url: 'region://' + crypto.randomUUID() + '/{z}/{x}/{y}',
+    vectorLayers,
     minimumZoom: header.minZoom,
     maximumZoom: header.maxZoom,
   }

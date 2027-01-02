@@ -40,7 +40,7 @@ export function Maps() {
       savePointVisibility(showPoints)
       setMessage('Map saved on this browser.')
     } catch {
-      setMessage(offline ? 'Check the raster archive, available space and browser storage support.' : 'Could not save. Check browser storage permissions.')
+      setMessage(offline ? 'Check the archive and layer metadata, available space and browser storage support.' : 'Could not save. Check browser storage permissions.')
     } finally {
       setSaving(false)
     }
@@ -59,15 +59,15 @@ export function Maps() {
           <option value="osm">OpenStreetMap · Free raster tiles</option>
           <option value="raster">Custom raster · XYZ</option>
           <option value="vector">Custom vector · MapLibre style</option>
-          <option value="offline">Offline · Raster PMTiles</option>
+          <option value="offline">Offline · Raster or vector PMTiles</option>
         </Select>
       </Field>
       {offline && <>
-        <Field label="Local raster archive">
+        <Field label="Local PMTiles archive">
           <input type="file" accept=".pmtiles" disabled={saving} className="w-full text-sm" onChange={event => setArchive(event.target.files?.[0])} />
         </Field>
         <Field label="Provider attribution"><Input value={settings.credit} onChange={event => edit({ credit: event.target.value })} /></Field>
-        <p className="text-sm text-caption">Use a licensed 256 px raster archive. Saving replaces the previous region on this device.</p>
+        <p className="text-sm text-caption">Use a licensed 256 px raster or MVT archive with layer metadata. Saving replaces the previous region on this device.</p>
         <button className="text-sm text-accent-strong" disabled={saving} onClick={remove}>Remove offline map</button>
       </>}
       {!offline && settings.mode !== 'osm' && <>

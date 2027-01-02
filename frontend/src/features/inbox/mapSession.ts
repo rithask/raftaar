@@ -10,6 +10,25 @@ const openStreetMapTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 function mapStyle(settings: MapSettings): StyleSpecification | string {
   if (settings.mode === 'vector') return settings.url
+  if (settings.mode === 'offline' && settings.vectorLayers?.length) {
+    const layers: StyleSpecification['layers'] = [{ id: 'land', type: 'background', paint: { 'background-color': '#f4f2ed' } }]
+    for (const [index, name] of settings.vectorLayers.entries()) {
+      const source = { source: 'region', 'source-layer': name }
+      const water = /water|ocean|river/i.test(name)
+      layers.push({
+        ...source, id: 'area-' + index, type: 'fill', filter: ['==', '$type', 'Polygon'],
+        paint: { 'fill-color': water ? '#b2dbec' : /park|forest|landcover/i.test(name) ? '#cbe5cf' : '#e7e3dd' },
+      })
+      layers.push({
+        ...source, id: 'line-' + index, type: 'line', filter: ['==', '$type', 'LineString'],
+        paint: { 'line-color': water ? '#7fc5de' : '#a8a29e', 'line-width': 1.25 },
+      })
+    }
+    return {
+      version: 8, layers,
+      sources: { region: { type: 'vector', tiles: [settings.url], minzoom: settings.minimumZoom, maxzoom: settings.maximumZoom } },
+    }
+  }
   return {
     version: 8,
     sources: {

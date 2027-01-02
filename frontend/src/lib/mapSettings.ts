@@ -1,4 +1,4 @@
-export type MapSettings = { mode: 'osm' | 'raster' | 'vector' | 'offline'; minimumZoom?: number; maximumZoom?: number; url: string; credit: string }
+export type MapSettings = { mode: 'osm' | 'raster' | 'vector' | 'offline'; vectorLayers?: string[]; minimumZoom?: number; maximumZoom?: number; url: string; credit: string }
 export const defaultMapSettings: MapSettings = { mode: 'osm', url: '', credit: '' }
 export const mapStorageKey = 'raftaar.tripMap'
 
