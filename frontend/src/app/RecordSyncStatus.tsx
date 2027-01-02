@@ -1,3 +1,4 @@
+import { ResolveRecord } from './ResolveRecord'
 import { CloudArrowUp } from '@phosphor-icons/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -69,7 +70,13 @@ export function RecordSyncStatus({ username }: { username: string }) {
       </h2>
       {records.data.map(record => (
         <div key={record.identifier} className="flex items-center justify-between gap-3">
-          <span>{recordLabels[record.kind]} · {record.error ?? 'Waiting to sync'}</span>
+          <div className="min-w-0 flex-1">
+            <span>{recordLabels[record.kind]} · {record.error ?? 'Waiting to sync'}</span>
+            {record.error && <ResolveRecord record={record} refresh={() => {
+              void refetch()
+              for (const queryKey of refresh.vehicleRecords) void client.invalidateQueries({ queryKey })
+            }} />}
+          </div>
           <button disabled={sending} className="font-medium underline" onClick={async () => {
             await (await recordStore()).discardRecord(record.identifier)
             void refetch()
