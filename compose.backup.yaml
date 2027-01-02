@@ -15,9 +15,5 @@ services:
     volumes:
       - ./scripts/verified-backup.sh:/verified-backup.sh:ro
       - ./data/backups:/backups
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        while true; do
-          if sh /verified-backup.sh; then sleep 86400; else echo 'Backup failed, retrying in an hour' >&2; sleep 3600; fi
-        done
+      - ./scripts/backup-worker.sh:/backup-worker.sh:ro
+    entrypoint: ["/bin/sh", "/backup-worker.sh"]

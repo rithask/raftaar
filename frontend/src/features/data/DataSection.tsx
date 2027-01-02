@@ -1,3 +1,4 @@
+import { BackupPanel } from './BackupPanel'
 import { CaretDown, DownloadSimple, FileArchive, FileCsv, Files } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
@@ -35,6 +36,7 @@ export function DataSection() {
         <p className="px-1 text-xs text-stone-500">One vehicle's records: Export, at the bottom of its Edit screen.</p>
       </Section>
       <ImportSection />
+      <BackupPanel />
     </div>
   )
 }
