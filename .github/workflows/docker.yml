@@ -82,7 +82,7 @@ jobs:
           trap 'kill "$backend_process" || true' EXIT
           curl --retry 60 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8091/api/auth/options || { tail -80 "$RUNNER_TEMP/backend.log"; exit 1; }
           PGPASSWORD="$DB_PASSWORD" psql -h localhost -U postgres -d raftaar_browser_tests -v ON_ERROR_STOP=1 -f scripts/browser-fixtures.sql
-          node --test --test-name-pattern='navigate to a vehicle|opening a trip renders frames' scripts/browser.test.mjs
+          node --test --test-name-pattern='navigate to a vehicle|opening a trip renders frames|phase five large route analysis' scripts/browser.test.mjs
 
   image:
     name: Build image
