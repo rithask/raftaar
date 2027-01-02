@@ -1,10 +1,11 @@
+import { HistoryList } from '@/ui/HistoryList'
 import { Receipt } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { date, expenseLabel, km, money, money2 } from '@/lib/format'
 import { type Expense, type Ownership, type Summary } from '@/lib/types'
 import { useHidden } from '@/lib/undo'
 import { MonthlySpending } from '../MonthlySpending'
-import { AddLink, Card, cx, EmptyState, IconBadge, List, ListRow, RowMeta, Section, softSpring } from '@/ui'
+import { AddLink, Card, cx, EmptyState, IconBadge, ListRow, RowMeta, Section, softSpring } from '@/ui'
 
 /** Where the money went, then the expenses list. */
 export function SpendTab({ summary, expenses, onOpen, onAdd }: { summary: Summary; expenses: Expense[]; onOpen: (expense: Expense) => void; onAdd: () => void }) {
@@ -50,8 +51,7 @@ export function SpendTab({ summary, expenses, onOpen, onAdd }: { summary: Summar
         {!list.length ? (
           <EmptyState icon={<Receipt size={36} />} title="No expenses">Upgrades, accessories, riding gear, tolls and parking.</EmptyState>
         ) : (
-          <List>
-            {list.map((expense) => (
+          <HistoryList items={list} renderRow={expense => (
               <ListRow key={expense.id} onClick={() => onOpen(expense)}>
                 <IconBadge tone="violet"><Receipt size={18} /></IconBadge>
                 <div className="min-w-0 flex-1">
@@ -60,8 +60,7 @@ export function SpendTab({ summary, expenses, onOpen, onAdd }: { summary: Summar
                 </div>
                 <div className="num shrink-0 font-semibold">{money(expense.amount)}</div>
               </ListRow>
-            ))}
-          </List>
+          )} />
         )}
       </Section>
     </>
