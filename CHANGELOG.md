@@ -5,40 +5,30 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ## [Unreleased]
 
-### Added
+### What’s new in Raftaar
 
-- Vehicle range, service interval predictions, monthly health indicators and recurring journey comparisons.
-- Speed colours, estimated stops, terrain controls, offline vector archives and GPX and GeoJSON exports.
-- Local receipt scanning, search filters, shared trip categories, route previews and automation history.
-- Quiet hours, monthly summaries, connection tests, backup retention and correction of refused offline entries.
-- Shared vehicle photo transitions, phone sheet snap positions and desktop report columns.
+Follow a trip from the Inbox to the map, see what each kilometre costs, and let Raftaar handle familiar routes and recurring expenses. Start with **Inbox** for trip review, **Reports** for trends, or **Settings → Automation** to preview your rules.
 
-- Reports with monthly and yearly totals, a calendar, fuel and service trends, driving patterns and spending projections.
-- Opt-in route assignment, recurring expenses, duplicate warnings, sync history and verified database backups.
-- Offline raster PMTiles, fullscreen speed and elevation profiles, dashboard dragging, theme choices and keyboard commands.
+- **Inbox and trip history.** Open GeoPulse trips before assigning them. Swipe left for *Not mine*, swipe right to assign, or categorize and assign several trips together. Filter the vehicle timeline by category, merge legs separated by short stops, and split them apart again.
+- **Maps and playback.** Show the route alone or add GPS points. Expand the map, scrub by time or distance, adjust playback speed and follow the vehicle. Explore speed colours, stop estimates, elevation profiles and 3D terrain when the data supports them. Export individual tracks as GPX or GeoJSON.
+- **Map providers and offline regions.** Keep OpenStreetMap as the default or choose custom raster tiles or a MapLibre vector style, including MapTiler. Load a licensed raster or vector PMTiles archive for offline use.
+- **Travel patterns.** Explore route heatmaps, frequent destinations, repeat journeys and distance by weekday or time of day. Select a calendar date to see trips, fill-ups, expenses and services together.
+- **Reports and costs.** Compare monthly and yearly totals, spending by category, cost per tracked kilometre and a 12-month projection. Review fuel price trends, compare repeat stations and track maintenance costs and intervals.
+- **Vehicle health.** Estimate remaining fuel, driving range, the next fill-up and upcoming service dates. Monthly summaries flag unusual spending, mileage outliers and sustained efficiency drops.
+- **Automation.** Review suggested vehicles or opt into assignment after repeated unanimous matches. Adjust the threshold, preview matches and review automatic decisions. Schedule monthly, quarterly or yearly expenses. Pump stops and payments with ambiguous matches stay separate for review.
+- **Receipts and records.** Scan printed English receipts on device to fill blank expense titles and totals. Check duplicate warnings before saving, filter searches by vehicle, type and date, and include assigned trips in CSV and ZIP exports.
+- **Garage and navigation.** Drag dashboard widgets, compare vehicles, add records from the quick menu and pull to refresh. Pick a theme and accent, or press Ctrl+K or Command+K to jump to a vehicle, page or action.
+- **Offline saves and sync.** Queue trip decisions, expenses, service logs and odometer readings. Track pending changes, correct rejected records and retry. Test GeoPulse and Hisaab connections, inspect recent syncs and retry failed runs.
+- **Notifications and backups.** Set quiet hours and opt into monthly distance and spending summaries. The optional backup worker verifies PostgreSQL dumps by restoring them to a temporary database. Request a backup, check verification status and choose retention in Settings → Data.
 
-- Vehicle trip timeline with category filters, reversible short-stop merges and route heatmaps.
-- Recurring-route suggestions, full-screen maps, adjustable playback speed and camera following.
-- Customizable dashboard, vehicle comparison, quick add and pull-to-refresh.
-- Fuel and maintenance forecasts, mileage outlier alerts and monthly spending by category.
-- Offline submission of new expenses, service logs and odometer readings with visible sync status.
-- Session performance diagnostics in Settings.
+**Before upgrading:** Back up PostgreSQL and uploaded files. The new database migrations run automatically on startup. To roll back, restore the pre-upgrade database backup before starting the previous image. Existing installations can keep their current configuration. See the [upgrade and rollback guide](https://github.com/rithask/raftaar/blob/v0.11.0/docs/versioning.md#cutting-a-release).
 
-- Open a GeoPulse trip in the Inbox to review its map and details before assigning it.
-  Settings → Maps lets you switch from OpenStreetMap to custom raster or vector maps.
+### Performance and accessibility
 
-- Swipe trips left for **Not mine** or right to assign them. Unsent decisions retry on reconnect.
-- Play, pause and scrub along a trip by distance.
-- Drag the handle down to close trip details and forms on small screens.
-
-### Changed
-
-- Vehicle titles move between the garage and detail view. Lists animate changes, and supported touch devices give brief feedback.
-- Long trip histories render nearby rows with an option to show all loaded rows. Failed page loads offer a retry.
-- Vehicle trips load one month at a time. Select **Show earlier month** to go further back.
-- Returning to a page restores your position, vehicle tab and search during the session.
-- Trip assignments and record edits appear while saving. Failed saves restore the previous data and keep form drafts.
-- Pages show loading placeholders and respect reduced motion. Opening another trip can reuse the previous map.
+- Long histories load in smaller batches and render nearby rows, with an option to show all loaded records. Route analysis runs in a background worker and adapts map detail to zoom.
+- Pages remember scroll positions, tabs and searches during a session. Loading placeholders, immediate save feedback, draft recovery and retry controls make slow connections easier to manage.
+- Vehicle photos and titles transition between screens. Phone sheets snap between heights, desktop reports use split columns, and animations respect reduced-motion preferences.
+- Settings → Performance shows slow requests for the current session. Automated checks cover bundle sizes, trip opening and playback readiness on a 12,000-point route.
 
 ## [0.10.1] - 2026-11-29
 
