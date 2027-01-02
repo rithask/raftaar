@@ -1,3 +1,4 @@
+import { prefetchPage } from './pagePrefetch'
 import { CommandPalette } from './CommandPalette'
 import { PullToRefresh } from './PullToRefresh'
 import { GlobalQuickAdd } from './GlobalQuickAdd'
@@ -191,7 +192,7 @@ function Sidebar({ garage, waiting, collapsed, onToggle }: { garage?: GarageData
         {tabs.map(({ to, label: name, Icon }) => {
           const on = current === to
           return (
-            <Link key={to} to={to} title={name} aria-current={on ? 'page' : undefined} className={cx(item, 'transition-colors', on ? chosen : quiet)}>
+            <Link key={to} to={to} onPointerEnter={() => prefetchPage(to)} onFocus={() => prefetchPage(to)} title={name} aria-current={on ? 'page' : undefined} className={cx(item, 'transition-colors', on ? chosen : quiet)}>
               {on && <Highlight />}
               <motion.span className="relative" whileTap={{ scale: 0.88 }}>
                 <Icon size={20} weight={on ? 'bold' : 'regular'} />
@@ -293,7 +294,7 @@ function BottomBar({ waiting }: { waiting: number }) {
 /** One section in the bottom bar: the open one fills the room left and shows its label; {@code count} is a badge. */
 function BarItem({ tab: { to, label, Icon }, open, count }: { tab: Tab; open: boolean; count: number }) {
   return (
-    <Link to={to} aria-label={label} aria-current={open ? 'page' : undefined}
+    <Link to={to} onPointerDown={() => prefetchPage(to)} aria-label={label} aria-current={open ? 'page' : undefined}
       className={cx('relative select-none rounded-full', open ? 'min-w-0 flex-1' : 'w-10 shrink-0 min-[360px]:w-12 min-[410px]:w-14')}>
       <motion.span
         layout
