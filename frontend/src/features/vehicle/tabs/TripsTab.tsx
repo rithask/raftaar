@@ -1,3 +1,4 @@
+import { RouteComparisons } from '../RouteComparisons'
 import { RouteHeatmap } from '../RouteHeatmap'
 import { tripTimeline, type Journey } from '../tripTimeline'
 import { JourneyActions } from '../JourneyActions'
@@ -49,6 +50,7 @@ export function TripsTab({ vehicleId }: { vehicleId: number }) {
           {categories.map(name => <option key={name} value={name}>{name}</option>)}
         </select>
       </div>
+      <RouteComparisons trips={filtered} />
       <RouteHeatmap trips={filtered.flatMap(journey => journey.earlier ? [journey, journey.earlier] : [journey])} />
       {!filtered.length && <p className="text-sm text-stone-500">No matches in loaded months.</p>}
       <HistoryList items={filtered} renderRow={journey => (
