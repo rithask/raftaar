@@ -1,5 +1,6 @@
 /** The kinds of record that can be exported, each its own CSV file (DataExport.Table on the server). */
 export const EXPORTS = [
+  { file: 'trips', title: 'Trips' },
   { file: 'fuel', title: 'Fill-ups' },
   { file: 'services', title: 'Services' },
   { file: 'expenses', title: 'Expenses' },
