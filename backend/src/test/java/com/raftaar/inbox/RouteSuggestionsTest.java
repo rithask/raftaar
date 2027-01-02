@@ -56,4 +56,14 @@ class RouteSuggestionsTest {
         new RouteSuggestions(history).assignIfCertain(uncertain);
         assertNull(uncertain.vehicleId);
     }
+
+    @Test
+    void previewRespectsCustomThresholdWithoutAssigning() {
+        var history = java.util.Collections.nCopies(8, journey(4L, false));
+        Trip pending = journey(null, true);
+        assertNull(new RouteSuggestions(history, 10).predict(pending));
+        assertEquals(4L, new RouteSuggestions(history, 8).predict(pending));
+        assertNull(pending.vehicleId);
+        assertThrows(IllegalArgumentException.class, () -> new RouteSuggestions(history, 1));
+    }
 }
