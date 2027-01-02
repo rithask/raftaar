@@ -1,3 +1,4 @@
+import { HistoryList } from '@/ui/HistoryList'
 import { FuelForecast } from '../Forecasts'
 import { usePendingChanges } from '@/lib/pendingChanges'
 import { useRememberedState } from '@/lib/navigationState'
@@ -91,9 +92,9 @@ export function FuelTab({ vehicleId, summary, fills, fillCount, onOpen }: {
                 {month.fills.length} · {money(month.spent)}{month.economy != null ? ` · ${n1(month.economy)} ${economyUnit(unit)}` : ''}
               </span>
             </div>
-            <List>
-              {month.fills.map((fill) => <FillRow key={fill.entry.id} fill={fill} unit={unit} onOpen={() => onOpen(fill)} onChecked={() => resolve.mutate(fill.entry.id)} />)}
-            </List>
+            <HistoryList items={month.fills.map(fill => ({ ...fill, id: fill.entry.id }))}
+              renderRow={fill => <FillRow key={fill.id} fill={fill} unit={unit} onOpen={() => onOpen(fill)}
+                onChecked={() => resolve.mutate(fill.id)} />} />
           </section>
         ))}
         {(months.length > shownMonths || moreOnServer) && (
