@@ -1,3 +1,4 @@
+import { ServicePredictions } from './ServicePredictions'
 import { MaintenanceForecast } from './Forecasts'
 import { LoadFailure } from '@/ui/feedback'
 import { Scroll, Wrench } from '@phosphor-icons/react'
@@ -120,6 +121,7 @@ export function VehiclePage() {
             content: (
               <>
                 <MaintenanceForecast summary={summary} />
+                <ServicePredictions services={services} summary={summary} />
                 <RemindersSection vehicleId={id} reminders={reminders} odometer={currentKm} retired={retired} onOpen={(reminderView) => setOpen({ kind: 'reminder', reminderView })} onAdd={() => setOpen({ kind: 'reminder' })} />
                 <ServicesSection services={services} onOpen={(service) => setOpen({ kind: 'service', row: service })} onAdd={() => setOpen({ kind: 'service' })} />
               </>
