@@ -45,4 +45,9 @@ function analyseRoute({ points, timestamps, zoom }: RouteRequest) {
   return { coordinates, stops, features }
 }
 
-self.onmessage = (event: MessageEvent<RouteRequest>) => self.postMessage(analyseRoute(event.data))
+let route: RouteRequest | undefined
+self.onmessage = (event: MessageEvent<RouteRequest | number>) => {
+  if (typeof event.data !== 'number') route = event.data
+  else if (route) route.zoom = event.data
+  if (route) self.postMessage(analyseRoute(route))
+}

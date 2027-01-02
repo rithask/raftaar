@@ -1,4 +1,4 @@
-import { Marker, Popup, type Map } from 'maplibre-gl'
+import { Marker, Popup, type Map, type GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useState } from 'react'
 import type { Position } from './TripMap'
 
@@ -10,14 +10,20 @@ export function useRouteAnalysis(map: Map | undefined, points: Position[] | unde
     const worker = new Worker(new URL('./routeAnalysis.worker.ts', import.meta.url), { type: 'module' })
     const markers: Marker[] = []
     const clearStops = () => markers.splice(0).forEach(marker => marker.remove())
-    const analyse = () => worker.postMessage({ points, timestamps: timestamps ?? [], zoom: Math.floor(map.getZoom()) })
+    let zoom = Math.floor(map.getZoom())
+    const analyse = () => {
+      const nextZoom = Math.floor(map.getZoom())
+      if (nextZoom === zoom) return
+      zoom = nextZoom
+      worker.postMessage(zoom)
+    }
     worker.onmessage = ({ data }) => {
       clearStops()
-      map.getSource<import('maplibre-gl').GeoJSONSource>('raftaar-track')?.setData({
+      map.getSource<GeoJSONSource>('raftaar-track')?.setData({
         type: 'LineString', coordinates: data.coordinates,
       })
       const collection = { type: 'FeatureCollection' as const, features: data.features }
-      const source = map.getSource<import('maplibre-gl').GeoJSONSource>('route-speed')
+      const source = map.getSource<GeoJSONSource>('route-speed')
       if (source) source.setData(collection)
       else {
         map.addSource('route-speed', { type: 'geojson', data: collection })
@@ -37,7 +43,7 @@ export function useRouteAnalysis(map: Map | undefined, points: Position[] | unde
         markers.push(new Marker({ element }).setLngLat(stop.position).setPopup(popup).addTo(map))
       }
     }
-    analyse()
+    worker.postMessage({ points, timestamps: timestamps ?? [], zoom })
     map.on('zoomend', analyse)
     return () => {
       worker.terminate()
