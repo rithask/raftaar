@@ -1,3 +1,4 @@
+import { ReceiptScan } from './ReceiptScan'
 import { useDuplicateCheck } from '@/lib/useDuplicateCheck'
 import { useRecordSubmission } from '@/lib/recordSync'
 import { temporaryIdentifier } from '@/lib/recordPreview'
@@ -56,6 +57,9 @@ export function ExpenseForm({ open, onClose, vehicles, vehicleId, expense, sugge
             </Select>
           </Field>
         )}
+        {!expense && !suggestion && <ReceiptScan apply={receipt => setForm(current => ({
+          ...current, title: current.title || receipt.title, amount: current.amount || receipt.amount,
+        }))} />}
         <Field label="What"><Input value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Crash guard, helmet, new tyres" /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Amount (₹)"><Input inputMode="decimal" value={form.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
