@@ -28,6 +28,7 @@ export function Connections() {
         const s = i.status
         return (
           <Card padded raised key={i.name} className="space-y-2">
+            {i.configured && (i.name === "geopulse" || i.name === "hisaab") && <ConnectionTest name={i.name} />}
             <div className="flex items-center gap-3">
               <div className="rounded-xl bg-stone-100 p-2 dark:bg-stone-800">{m.icon}</div>
               <div className="min-w-0 flex-1">
@@ -57,4 +58,11 @@ export function Connections() {
       <SyncHistory retry={name => run.mutate(name)} running={run.isPending} />
     </section>
   )
+}
+
+function ConnectionTest({ name }: { name: string }) {
+  const probe = useSave(() => api<{ connected: boolean; milliseconds: number }>(`/integrations/${name}/test`, { method: 'POST' }), {
+    refresh: [], done: result => result.connected ? `Connected in ${result.milliseconds} ms` : 'Connection failed. Check the service URL and token.',
+  })
+  return <Button variant="ghost" busy={probe.isPending} onClick={() => probe.mutate(undefined)}>Test connection</Button>
 }
