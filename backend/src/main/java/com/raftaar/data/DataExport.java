@@ -1,5 +1,6 @@
 package com.raftaar.data;
 
+import com.raftaar.inbox.TripRepo;
 import com.raftaar.expense.Expense;
 import com.raftaar.expense.ExpenseRepo;
 import com.raftaar.fuel.FuelEntry;
@@ -52,6 +53,8 @@ public class DataExport {
         EXPENSES("expenses", "vehicle", "spent_on", "category", "title", "amount", "odometer", "vendor", "notes"),
         ODOMETER("odometer", "vehicle", "read_at", "odometer", "notes"),
         PAPERS("papers", "vehicle", "type", "title", "number", "provider", "issued_on", "expires_on", "cost", "notes"),
+        TRIPS("trips", "vehicle", "started_at", "ended_at", "distance_m", "category", "movement_type",
+                "start_place", "end_place", "start_lat", "start_lon", "end_lat", "end_lon", "previous_leg_id", "id"),
         REMINDERS("reminders", "vehicle", "title", "interval_km", "interval_months", "last_done_on", "last_done_odometer",
                 "due_on", "due_odometer", "active", "notes");
 
@@ -69,6 +72,7 @@ public class DataExport {
         }
     }
 
+    private final TripRepo trips;
     private final VehicleRepo vehicles;
     private final FuelEntryRepo fills;
     private final ServiceRecordRepo services;
@@ -78,7 +82,8 @@ public class DataExport {
     private final ReminderRepo reminders;
 
     public DataExport(VehicleRepo vehicles, FuelEntryRepo fills, ServiceRecordRepo services, ExpenseRepo expenses,
-                      OdometerReadingRepo readings, DocumentRepo papers, ReminderRepo reminders) {
+                      OdometerReadingRepo readings, DocumentRepo papers, ReminderRepo reminders, TripRepo trips) {
+        this.trips = trips;
         this.vehicles = vehicles;
         this.fills = fills;
         this.services = services;
@@ -118,13 +123,19 @@ public class DataExport {
         Map<Long, Vehicle> byId = vehicles.findAll().stream().collect(Collectors.toMap(vehicle -> vehicle.id, Function.identity()));
         out.write(Csv.BYTE_ORDER_MARK);
         Csv.writeRow(out, table.columns, zone);
-        for (List<?> row : rows(table, vehicleId, byId).toList()) Csv.writeRow(out, row, zone);
+        try (var records = rows(table, vehicleId, byId)) {
+            var iterator = records.iterator();
+            while (iterator.hasNext()) Csv.writeRow(out, iterator.next(), zone);
+        }
     }
 
     private Stream<List<?>> rows(Table table, Long vehicleId, Map<Long, Vehicle> byId) {
         Function<Long, String> name = id -> id == null || !byId.containsKey(id) ? null : byId.get(id).name;
         Function<Long, String> unit = id -> id == null || !byId.containsKey(id) || byId.get(id).fuelType == null ? null : byId.get(id).fuelType.unit;
         return switch (table) {
+            case TRIPS -> trips.exportHistory(vehicleId).map(trip -> Arrays.asList(name.apply(trip.vehicleId),
+                    trip.startedAt, trip.endedAt, trip.distanceM, trip.category, trip.movementType, trip.startPlace,
+                    trip.endPlace, trip.startLat, trip.startLon, trip.endLat, trip.endLon, trip.previousLegId, trip.id));
             case VEHICLES -> vehicles.findAllByOrderByArchivedAscSortOrderAscIdAsc().stream().filter(v -> vehicleId == null || v.id.equals(vehicleId))
                     .map(DataExport::vehicleRow);
             case FUEL -> mine(fills.findAll(Sort.by("filledAt", "id")), vehicleId, fill -> fill.vehicleId)

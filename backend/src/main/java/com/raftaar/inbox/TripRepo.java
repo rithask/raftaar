@@ -11,6 +11,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface TripRepo extends EntityRepo<Trip> {
+    @Query("select trip from Trip trip where trip.vehicleId is not null and (:vehicleId is null or trip.vehicleId = :vehicleId) order by trip.startedAt, trip.id")
+    java.util.stream.Stream<Trip> exportHistory(Long vehicleId);
+
     @Modifying
     @Query("update Trip trip set trip.vehicleId = :vehicleId, trip.status = :status where trip.id in :tripIds")
     int updateAssignment(Collection<Long> tripIds, Long vehicleId, Trip.Status status);
