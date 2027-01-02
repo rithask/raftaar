@@ -670,3 +670,121 @@ test('phase five bulk trip categories are reversible', async () => {
     await page.request.put(origin + '/api/trips/categories', { data: { tripIds: trips.map(trip => trip.id), name: '' } })
   }
 })
+
+function vectorRegion() {
+  const metadata = Buffer.from(JSON.stringify({ vector_layers: [{ id: 'road' }] }))
+  // A single MVT line feature spanning the zoom-zero tile.
+  const feature = Buffer.from([24, 2, 34, 8, 9, 0, 0, 10, 128, 64, 128, 64])
+  const layer = Buffer.concat([Buffer.from([120, 2, 10, 4]), Buffer.from('road'), Buffer.from([18, feature.length]), feature])
+  const tile = Buffer.concat([Buffer.from([26, layer.length]), layer])
+  const directory = Buffer.from([1, 0, 1, tile.length, 1])
+  const header = Buffer.alloc(127)
+  header.write('PMTiles')
+  header[7] = 3
+  header.writeUInt32LE(header.length, 8)
+  header.writeUInt32LE(directory.length, 16)
+  header.writeUInt32LE(header.length + directory.length, 24)
+  header.writeUInt32LE(metadata.length, 32)
+  header.writeUInt32LE(header.length + directory.length + metadata.length, 56)
+  header.writeUInt32LE(tile.length, 64)
+  header.set([1, 1, 1, 1], 96)
+  return Buffer.concat([header, directory, metadata, tile])
+}
+
+test('phase five offline vector archive and terrain controls', async () => {
+  page = await browser.newPage({ serviceWorkers: 'block' })
+  await signIn()
+  await page.goto(origin + '/settings/maps')
+  await page.locator('select').first().selectOption('offline')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'region.pmtiles', mimeType: 'application/octet-stream', buffer: vectorRegion(),
+  })
+  await page.getByLabel('Provider attribution').fill('Vector region')
+  await button('Save map').click()
+  await page.getByText('Map saved on this browser.').waitFor()
+  await page.route('https://**', route => route.abort())
+  await page.goto(origin + '/inbox')
+  await tripButtons().first().click()
+  await page.getByText(/Vector region/).waitFor()
+  assert.equal(await page.getByRole('alert').count(), 0)
+  await page.goto(origin + '/settings/maps')
+  await button('Remove offline map').click()
+  await page.getByText('Offline map removed.').waitFor()
+  await page.locator('select').first().selectOption('vector')
+  await page.getByLabel('HTTPS style JSON URL').fill('https://terrain.example/style.json')
+  await button('Save map').click()
+  await page.getByText('Map saved on this browser.').waitFor()
+  await page.route('https://terrain.example/style.json', route => route.fulfill({ json: {
+    version: 8, sources: { elevation: { type: 'raster-dem', tiles: ['https://terrain.example/{z}/{x}/{y}.png'], maxzoom: 0 } },
+    layers: [{ id: 'background', type: 'background' }],
+  } }))
+  await page.route('https://terrain.example/**/*.png', route => route.fulfill({ path: 'public/icon-512.png' }))
+  await page.goto(origin + '/inbox')
+  await tripButtons().first().click()
+  await button('Full screen map').click()
+  await button('3D terrain').click()
+  await button('Flat map').click()
+  assert.equal(await page.getByRole('alert').count(), 0)
+})
+
+test('phase five refused expense can be corrected and retried', async () => {
+  page = await browser.newPage()
+  await signIn()
+  const title = 'Recovered expense ' + Date.now()
+  await page.evaluate(async ({ username, title }) => {
+    const storage = await import('/record-store.js')
+    await storage.storeRecord({
+      username, identifier: crypto.randomUUID(), vehicleId: 1, kind: 'expenses', error: 'Check amount',
+      created: Date.now(), body: { title, category: 'PARKING', amount: -1, spentOn: '2026-09-10' },
+    })
+  }, { username, title })
+  await page.reload()
+  await page.getByText('Review and retry').click()
+  await page.locator('[name=amount]').fill('135')
+  await button('Retry save').click()
+  await page.getByText('Review and retry').waitFor({ state: 'hidden' })
+  const expenses = await (await page.request.get(origin + '/api/vehicles/1/expenses')).json()
+  const recovered = expenses.find(expense => expense.title === title)
+  assert.equal(recovered.amount, 135)
+  assert.ok((await page.request.delete(origin + '/api/expenses/' + recovered.id)).ok())
+})
+
+test('phase five health, maintenance, routes and search filters', async () => {
+  page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } })
+  await signIn()
+  await page.route('**/api/vehicles/1/page', async route => {
+    const response = await route.fetch()
+    const data = await response.json()
+    data.summary.vehicle.tankCapacity = 55
+    data.summary.odometer.kmPerDay = 30
+    data.summary.averageEconomy = 20
+    data.services = [2800, 1800, 800].map(odometer => ({
+      record: { id: odometer, odometer, title: 'Oil service', cost: 500, servicedOn: '2026-11-30' }, reminderIds: [],
+    }))
+    await route.fulfill({ response, json: data })
+  })
+  await page.route('**/api/vehicles/1/trip-history*', async route => {
+    const response = await route.fetch()
+    const data = await response.json()
+    data.items.forEach(item => Object.assign(item, { startPlace: 'Home', endPlace: 'Work' }))
+    await route.fulfill({ response, json: data })
+  })
+  await page.goto(origin + '/vehicles/1')
+  await page.getByText(/Estimated range/).waitFor()
+  await page.getByRole('tab', { name: 'Upkeep' }).click()
+  await page.getByText('Based on past service intervals').waitFor()
+  await page.getByRole('tab', { name: 'Spend' }).click()
+  await page.getByText(/This month · Test Car/).waitFor()
+  await page.getByRole('tab', { name: 'Trips' }).click()
+  await button('Show earlier month').click()
+  await page.getByText(/Frequent destinations/).click()
+  await page.getByLabel('Compare route').waitFor()
+  await page.goto(origin + '/search')
+  await page.getByLabel('Search your records').fill('Brake')
+  await page.getByText('Filter results').click()
+  await page.getByLabel('Record type').selectOption('REMINDER')
+  await page.getByLabel('Filter vehicle').selectOption('1')
+  await page.getByText('Brake check').first().waitFor()
+  await page.getByLabel('Filter vehicle').selectOption('2')
+  await page.getByText(/Nothing has/).waitFor()
+})
