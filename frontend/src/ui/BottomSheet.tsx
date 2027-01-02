@@ -66,7 +66,7 @@ export function BottomSheet({ label, form, expanded, saving, children, onClose }
         exit={{ ...hiddenPanel, transition: { duration: reducedMotion ? 0 : 0.2, ease: easeOut } }}
         className={`relative w-full ${expanded ? 'text-sm' : form ? 'max-w-lg' : 'max-w-xl text-sm'}`}
       >
-        <motion.div style={{ y: drag.offset }} className={expanded ? "h-dvh overflow-hidden" : "max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-stone-900"}>
+        <motion.div onFocusCapture={drag.expand} style={{ y: expanded ? 0 : drag.offset }} className={expanded ? "h-dvh overflow-hidden" : "max-h-[94dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-stone-900"}>
           <div hidden={expanded} aria-hidden className="sticky top-0 z-10 grid h-7 touch-none select-none place-items-center bg-white sm:hidden dark:bg-stone-900" {...drag.handlers}>
             <span className="h-1 w-10 rounded-full bg-stone-300 dark:bg-stone-600" />
           </div>

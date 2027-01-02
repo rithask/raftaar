@@ -13,6 +13,7 @@ export function shouldDismiss(distance: number, velocity: number) {
 export function useSheetDrag(onClose: () => void, reducedMotion: boolean) {
   const offset = useMotionValue(0)
   const backdropOpacity = useTransform(offset, [0, 360], [1, 0.25])
+  const restingOffset = useRef(0)
   const gesture = useRef({ start: 0, last: 0, time: 0, velocity: 0 })
 
   function start(event: PointerEvent) {
@@ -38,13 +39,18 @@ export function useSheetDrag(onClose: () => void, reducedMotion: boolean) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
     const current = gesture.current
     const velocity = event.timeStamp - current.time < 100 ? current.velocity : 0
-    if (event.type === 'pointerup' && shouldDismiss(offset.get(), velocity)) {
+    const travel = offset.get() - restingOffset.current
+    const middle = Math.max(0, (event.currentTarget.parentElement?.clientHeight ?? 0) - innerHeight * 0.56)
+    const released = event.type === 'pointerup'
+    if (released && shouldDismiss(travel, velocity) && (restingOffset.current > 0 || middle < 70 || travel > middle + 55 || velocity > 1250)) {
       vibrateOnAction()
       onClose()
+      return
     }
-    else if (reducedMotion) offset.set(0)
-    else animate(offset, 0, { type: 'spring', stiffness: 480, damping: 40 })
+    if (released && middle >= 70 && Math.abs(travel) > 35) restingOffset.current = travel > 0 ? middle : 0
+    if (reducedMotion) offset.set(restingOffset.current)
+    else animate(offset, restingOffset.current, { type: 'spring', stiffness: 480, damping: 40 })
   }
 
-  return { offset, backdropOpacity, handlers: { onPointerDown: start, onPointerMove: move, onPointerUp: finish, onPointerCancel: finish } }
+  return { expand: () => { restingOffset.current = 0; offset.jump(0) }, offset, backdropOpacity, handlers: { onPointerDown: start, onPointerMove: move, onPointerUp: finish, onPointerCancel: finish } }
 }
