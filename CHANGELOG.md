@@ -5,6 +5,8 @@ see [docs/versioning.md](docs/versioning.md) for what each kind of change means 
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-02
+
 ### What’s new in Raftaar
 
 Follow a trip from the Inbox to the map, see what each kilometre costs, and let Raftaar handle familiar routes and recurring expenses. Start with **Inbox** for trip review, **Reports** for trends, or **Settings → Automation** to preview your rules.
