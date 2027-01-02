@@ -1,3 +1,4 @@
+import { MonthlyHealth } from '../MonthlyHealth'
 import { HistoryList } from '@/ui/HistoryList'
 import { Receipt } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
@@ -23,6 +24,7 @@ export function SpendTab({ summary, expenses, onOpen, onAdd }: { summary: Summar
   const months = summary.monthly.some((m) => m.fuel + m.service + m.other > 0) ? summary.monthly : []
   return (
     <>
+      <MonthlyHealth summary={summary} />
       <OwnershipSection ownership={summary.ownership} />
       <Section title="Where it went">
         <Card padded>
