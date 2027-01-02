@@ -70,7 +70,9 @@ export function Header({ vehicle, onEdit, onFuel, onPick }: { vehicle: Vehicle; 
     return (
       <div className="-mx-4 -mt-4 sm:mx-0 sm:mt-0">
         <div className="relative overflow-hidden sm:rounded-3xl">
-          <VehicleArt vehicle={vehicle} className="h-44 w-full sm:h-72" />
+          <motion.div layoutId={`vehicle-image-${vehicle.id}`} className="overflow-hidden">
+            <VehicleArt vehicle={vehicle} className="h-44 w-full sm:h-72" />
+          </motion.div>
           <div className="absolute inset-x-0 top-0 flex justify-between p-3">
             <Link to="/" className={cx(glass, 'bg-black/35 text-white active:bg-black/55')} aria-label="Back to garage"><ArrowLeft size={20} /></Link>
             <button onClick={onEdit} className={cx(glass, 'bg-black/35 text-white active:bg-black/55')} aria-label="Edit vehicle"><PencilSimple size={20} /></button>

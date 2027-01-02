@@ -115,7 +115,9 @@ function VehicleCard({ card, onFuel }: { card: GarageCard; onFuel: () => void })
       <VehicleLink vehicleId={vehicle.id} className="block transition duration-100 active:opacity-80">
         {imageUrl(vehicle) ? (
         <div className="relative">
-          <VehicleArt vehicle={vehicle} className="aspect-[16/10] w-full transition duration-300 group-hover:scale-[1.02]" iconSize={72} />
+          <motion.div layoutId={`vehicle-image-${vehicle.id}`} className="overflow-hidden">
+            <VehicleArt vehicle={vehicle} className="aspect-[16/10] w-full transition duration-300 group-hover:scale-[1.02]" iconSize={72} />
+          </motion.div>
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-12 text-white">
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
