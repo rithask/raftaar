@@ -95,7 +95,7 @@ public class GeoPulseSync extends SyncJob {
         List<String> types = cfg.movementTypeList();
 
         var routes = new RouteSuggestions(settings.get("automation.routes").filter("true"::equals).isPresent()
-                ? trips.recentAssignments(Limit.of(500)) : List.of());
+                ? trips.recentAssignments(Limit.of(500)) : List.of(), settings.get("automation.minimum").map(Integer::parseInt).orElse(5));
         int added = 0, stops = 0;
         for (var trip : timeline.trips()) {
             if (trip.id() == null || trip.timestamp() == null) continue;

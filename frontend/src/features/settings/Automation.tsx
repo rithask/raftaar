@@ -1,3 +1,4 @@
+import { RouteRules } from './RouteRules'
 import { ExpenseSchedules } from './ExpenseSchedules'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -16,10 +17,11 @@ export function Automation() {
       <Card padded className="space-y-3">
         <Toggle checked={change.isPending ? change.variables : !!routes.data}
           onChange={enabled => { if (!change.isPending && routes.data !== undefined) change.mutate(enabled) }}
-          label="Assign familiar routes" hint="Only new imports with at least five matching manual trips, all on the same active vehicle." />
+          label="Assign familiar routes" hint="Only new imports with the required number of matching manual trips, all on the same active vehicle." />
         <p className="text-sm text-caption">Review decisions in Inbox → Done. Restore a trip to undo an assignment.</p>
         <ErrorText error={change.error ?? routes.error} />
       </Card>
+      <RouteRules />
       <ExpenseSchedules />
     </div>
   )

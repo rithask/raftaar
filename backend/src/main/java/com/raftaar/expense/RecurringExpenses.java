@@ -77,6 +77,8 @@ public class RecurringExpenses {
             if (!alreadyLogged) {
                 expenses.add(schedule.vehicleId(), new Expenses.Input(schedule.nextDue(), schedule.category(),
                         schedule.title(), schedule.amount(), null, null, "Recorded by recurring schedule #" + schedule.id()));
+                database.update("insert into automation_event(vehicle_id, detail) values (?, ?)",
+                        schedule.vehicleId(), "Expense · " + schedule.title() + " · " + schedule.nextDue());
             }
             database.update("update recurring_expense set next_due = ? where id = ?", schedule.followingDate(), schedule.id());
         }

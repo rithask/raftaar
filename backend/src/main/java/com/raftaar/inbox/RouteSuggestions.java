@@ -22,7 +22,15 @@ public final class RouteSuggestions {
 
     private final Map<Route, Map<Long, Integer>> frequencies = new HashMap<>();
 
+    private final int minimumMatches;
+
     public RouteSuggestions(List<Trip> history) {
+        this(history, 5);
+    }
+
+    public RouteSuggestions(List<Trip> history, int minimumMatches) {
+        if (minimumMatches < 5 || minimumMatches > 50) throw new IllegalArgumentException("Choose 5 to 50 trips.");
+        this.minimumMatches = minimumMatches;
         for (Trip trip : history) {
             Route route = Route.from(trip);
             if (route != null && trip.vehicleId != null && trip.automaticMatches == null) {
@@ -33,13 +41,18 @@ public final class RouteSuggestions {
 
     /** Only a unanimous history of manual assignments can bypass review. */
     public void assignIfCertain(Trip trip) {
-        var counts = frequencies.get(Route.from(trip));
-        if (counts == null || counts.size() != 1 || trip.status != Trip.Status.PENDING) return;
-        var decision = counts.entrySet().iterator().next();
-        if (decision.getValue() < 5) return;
-        trip.vehicleId = decision.getKey();
-        trip.automaticMatches = decision.getValue();
+        Long selected = predict(trip);
+        if (selected == null) return;
+        trip.vehicleId = selected;
+        trip.automaticMatches = frequencies.get(Route.from(trip)).get(selected);
         trip.status = Trip.Status.ASSIGNED;
+    }
+
+    public Long predict(Trip trip) {
+        var counts = frequencies.get(Route.from(trip));
+        if (counts == null || counts.size() != 1 || trip.status != Trip.Status.PENDING) return null;
+        var decision = counts.entrySet().iterator().next();
+        return decision.getValue() >= minimumMatches ? decision.getKey() : null;
     }
 
     void suggest(Trip trip) {
