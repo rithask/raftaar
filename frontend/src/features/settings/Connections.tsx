@@ -23,34 +23,34 @@ export function Connections() {
   return (
     <section className="space-y-3">
       {integrations.isLoading && <Loading />}
-      {integrations.data?.map((i) => {
-        const m = META[i.name]
-        const s = i.status
+      {integrations.data?.map((integration) => {
+        const metadata = META[integration.name]
+        const status = integration.status
         return (
-          <Card padded raised key={i.name} className="space-y-2">
-            {i.configured && (i.name === "geopulse" || i.name === "hisaab") && <ConnectionTest name={i.name} />}
+          <Card padded raised key={integration.name} className="space-y-2">
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-stone-100 p-2 dark:bg-stone-800">{m.icon}</div>
+              <div className="rounded-xl bg-stone-100 p-2 dark:bg-stone-800">{metadata.icon}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-                  {m.title}
-                  {i.configured ? <Badge tone="ok"><CheckCircle size={12} /> on</Badge> : <Badge><XCircle size={12} /> off</Badge>}
+                  {metadata.title}
+                  {integration.configured ? <Badge tone="ok"><CheckCircle size={12} /> on</Badge> : <Badge><XCircle size={12} /> off</Badge>}
                 </div>
-                <div className="text-xs text-stone-500">{m.what}</div>
+                <div className="text-xs text-stone-500">{metadata.what}</div>
               </div>
-              {i.configured && m.run && (
-                <Button variant="ghost" className="shrink-0 !px-2.5 sm:!px-4" aria-label={m.run} busy={(run.isPending && run.variables === i.name) || s.running} onClick={() => run.mutate(i.name)}>
-                  <ArrowsClockwise size={18} /> <span className="hidden sm:inline">{m.run}</span>
+              {integration.configured && metadata.run && (
+                <Button variant="ghost" className="shrink-0 !px-2.5 sm:!px-4" aria-label={metadata.run} busy={(run.isPending && run.variables === integration.name) || status.running} onClick={() => run.mutate(integration.name)}>
+                  <ArrowsClockwise size={18} /> <span className="hidden sm:inline">{metadata.run}</span>
                 </Button>
               )}
             </div>
-            {!i.configured && <p className="text-xs text-stone-500">{m.off}</p>}
-            {i.configured && (i.target || s.lastRun) && (
+            {!integration.configured && <p className="text-xs text-stone-500">{metadata.off}</p>}
+            {integration.configured && (integration.target || status.lastRun) && (
               <p className="text-xs text-stone-500">
-                {i.target}{i.target && s.lastRun ? ' · ' : ''}{s.lastRun && `Last ${ago(s.lastRun)}${s.lastResult && !s.lastError ? `: ${s.lastResult}` : ''}`}
+                {integration.target}{integration.target && status.lastRun ? ' · ' : ''}{status.lastRun && `Last ${ago(status.lastRun)}${status.lastResult && !status.lastError ? `: ${status.lastResult}` : ''}`}
               </p>
             )}
-            {s.lastError && <p className="rounded-lg bg-red-500/10 px-2 py-1 text-xs text-red-700 dark:text-red-400">{s.lastError}</p>}
+            {status.lastError && <p className="rounded-lg bg-red-500/10 px-2 py-1 text-xs text-red-700 dark:text-red-400">{status.lastError}</p>}
+            {integration.configured && (integration.name === "geopulse" || integration.name === "hisaab") && <ConnectionTest name={integration.name} />}
           </Card>
         )
       })}
