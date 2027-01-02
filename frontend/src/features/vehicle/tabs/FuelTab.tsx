@@ -1,3 +1,4 @@
+import { RangeEstimate } from '../RangeEstimate'
 import { HistoryList } from '@/ui/HistoryList'
 import { FuelForecast } from '../Forecasts'
 import { usePendingChanges } from '@/lib/pendingChanges'
@@ -47,6 +48,7 @@ export function FuelTab({ vehicleId, summary, fills, fillCount, onOpen }: {
   }
   return (
     <>
+      <RangeEstimate summary={summary} />
       <FuelForecast fills={list} summary={summary} />
       {chart.length >= 2 && (
         <Section title="Mileage per tank" meta={usual ? `${economyUnit(unit)} · usually ${n1(usual.low)}–${n1(usual.high)}` : economyUnit(unit)}>
