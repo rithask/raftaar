@@ -284,7 +284,7 @@ function BottomBar({ waiting }: { waiting: number }) {
       transition={slideSpring}
       className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-4 sm:hidden"
     >
-      <div className="flex w-80 max-w-full items-center gap-1 rounded-full bg-white/75 p-1.5 shadow-[0_8px_30px_-6px_rgba(0,0,0,0.25)] ring-1 ring-stone-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:bg-stone-900/75 dark:ring-white/10">
+      <div className="flex w-full max-w-96 items-center gap-1 rounded-full bg-white/75 p-1.5 shadow-[0_8px_30px_-6px_rgba(0,0,0,0.25)] ring-1 ring-stone-900/[0.07] backdrop-blur-xl backdrop-saturate-150 dark:bg-stone-900/75 dark:ring-white/10">
         {tabs.map((tab) => <BarItem key={tab.to} tab={tab} open={current === tab.to} count={tab.to === '/inbox' ? waiting : 0} />)}
       </div>
     </motion.nav>
@@ -295,12 +295,12 @@ function BottomBar({ waiting }: { waiting: number }) {
 function BarItem({ tab: { to, label, Icon }, open, count }: { tab: Tab; open: boolean; count: number }) {
   return (
     <Link to={to} onPointerDown={() => prefetchPage(to)} aria-label={label} aria-current={open ? 'page' : undefined}
-      className={cx('relative select-none rounded-full', open ? 'min-w-0 flex-1' : 'w-10 shrink-0 min-[360px]:w-12 min-[410px]:w-14')}>
+      className={cx('relative select-none rounded-full', open ? 'min-w-0 flex-1' : 'w-10 shrink-0 min-[360px]:w-11 min-[390px]:w-12 min-[430px]:w-14')}>
       <motion.span
         layout
         transition={spring}
         whileTap={{ scale: 0.92 }}
-        className={cx('relative flex h-12 w-full items-center justify-center rounded-full', open ? 'px-3 text-on-accent min-[360px]:px-4' : 'text-stone-500 dark:text-stone-400')}
+        className={cx('relative flex h-12 w-full items-center justify-center rounded-full', open ? 'px-1 text-on-accent min-[360px]:px-2' : 'text-stone-500 dark:text-stone-400')}
       >
         {open && <motion.span layoutId="bar-pill" transition={spring} className="absolute inset-0 rounded-full bg-accent shadow-sm shadow-black/20" />}
         <span className="relative">
@@ -311,7 +311,7 @@ function BarItem({ tab: { to, label, Icon }, open, count }: { tab: Tab; open: bo
           {open && (
             <motion.span
               key="label"
-              className="relative overflow-hidden text-sm font-semibold whitespace-nowrap"
+              className="relative overflow-hidden text-xs min-[360px]:text-sm font-semibold whitespace-nowrap"
               initial={{ width: 0, opacity: 0 }}
               animate={{ width: 'auto', opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}

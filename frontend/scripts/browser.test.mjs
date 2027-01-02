@@ -814,3 +814,18 @@ test('phase five phone sheet snaps down, expands and closes', async () => {
   await drag(450)
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
 })
+
+test('active mobile navigation label fits at each phone breakpoint', async () => {
+  page = await browser.newPage({ viewport: { width: 420, height: 800 }, reducedMotion: 'reduce' })
+  await signIn()
+  await page.goto(origin + '/settings/automation')
+  await page.getByRole('heading', { name: 'Recurring expenses' }).waitFor()
+  const activeLabel = page.locator('nav a[aria-current=page]:visible').getByText('Settings', { exact: true })
+  for (const width of [320, 360, 390, 420, 430]) {
+    await page.setViewportSize({ width, height: 800 })
+    await activeLabel.waitFor()
+    await page.waitForFunction(element => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth + 1,
+      await activeLabel.elementHandle())
+    assert.ok(await activeLabel.evaluate(element => element.scrollWidth <= element.clientWidth + 1), 'Clipped label at ' + width)
+  }
+})
